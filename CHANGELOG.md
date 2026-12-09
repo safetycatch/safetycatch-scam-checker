@@ -5,6 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-10
+
+### Changed
+
+- Built with detection engine 0.1.21. Two kinds of scam text that were reported in late 2026 are now recognised:
+  - fake government agents ("your phone number has been linked to fraudulent activity overseas and will be deactivated") now get "Be careful" (also when they give a number to call);
+  - "fraud recovery" offers that ask for a fee ("the FTC Fraud Recovery Unit can return your lost funds for a small processing fee") now get "Stop". Real agencies never charge to return money.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added
