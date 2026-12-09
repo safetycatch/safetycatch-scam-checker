@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-10
+
+### Changed
+
+- Built with detection engine 0.1.22. Fake police or government agents who give a number to call ("This is Agent Miller from the Federal Trade Commission. Your phone number has been linked to fraudulent activity overseas … call us back at …") now get "Stop" instead of "Be careful". The same goes for other threats with a number to call, such as an arrest warrant, missed jury duty or a parcel seized in your name. Without a number to call they stay at "Be careful".
+
 ## [0.2.1] - 2026-12-10
 
 ### Changed
