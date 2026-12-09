@@ -29,7 +29,7 @@ Upload the **contents** of `dist/`.
 
 ## GitHub Pages
 
-The workflow is [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml). It runs only when started by hand (**Actions**, then **Deploy to GitHub Pages**, then **Run workflow**) or when a tag such as `v0.1.1` is pushed; ordinary pushes do not publish. Pages is set to Source: **GitHub Actions** in the repository settings. In a fork, set that too before the first run.
+The workflow is [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml). It runs only when started by hand from `main` (**Actions**, then **Deploy to GitHub Pages**, then **Run workflow**); ordinary pushes and version tags do not publish. The `github-pages` environment accepts deployments from `main` only, so after tagging a release, start the workflow by hand. Pages is set to Source: **GitHub Actions** in the repository settings. In a fork, set that too before the first run.
 
 After each deploy, run the smoke test against the published copy:
 

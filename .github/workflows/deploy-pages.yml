@@ -1,13 +1,13 @@
 # Publishes the built app to GitHub Pages: https://safetycatch.github.io/safetycatch-scam-checker/
-# Runs by hand (Actions -> Deploy to GitHub Pages -> Run workflow) or on a pushed tag "v*".
+# Runs only by hand (Actions -> Deploy to GitHub Pages -> Run workflow), from main.
+# Not on version tags: the github-pages environment accepts deployments from the
+# main branch only, so a tag-triggered run would always be refused.
 # See docs/DEPLOY.md for what GitHub Pages can and cannot do for this app.
 
 name: Deploy to GitHub Pages
 
 on:
   workflow_dispatch:
-  push:
-    tags: ['v*']
 
 permissions:
   contents: read
