@@ -5,6 +5,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-11
+
+### Added
+
+- **What this code does.** When the checked message is a security-code message (a bank's wallet code, a WhatsApp or Signal code, an Apple, Google or Microsoft code, a payment approval code), the result shows a card that says what the code really does, in large text: "This code adds a bank card to a phone wallet", "This code links another phone, computer or browser to your account", "This code moves your phone number to a new SIM". It also shows the sender, the card ending, the amount, the shop and the website the message names. Toll, parcel, "view this photo" and "close your case" scams all end with a genuine code typed into the criminal's page; the company's own message says what that code really does.
+- **"What were you doing when this arrived?"** Six answers under the card: the one that fits the code (for example "Adding this card to my phone wallet myself"), paying a toll, fine or parcel fee, viewing a photo or voting, closing a support case, someone on the phone or in a chat asked for it, and "I did not ask for a code". Only the first matches (a fee can fit a payment-approval code, with "check the amount and the shop"). Any other answer turns the card red: "Stop. Someone else started this", what the code would give away ("puts your card into their phone wallet"), and a button to the steps. The answer is judged on the device and is not stored.
+- **"Someone is asking me for a code"** on the first screen: a short guide for when a caller, a chat or a page wants a code and there is no message to paste yet, with a button to check the code message.
+- **Steps for after a code was typed or read out** in the after-a-scam guide: call the number on the back of the card and remove unknown phone wallets; log out unknown devices under WhatsApp or Telegram Linked devices; remove unknown devices from an Apple, Google or Microsoft account; call the mobile network from another phone if the signal suddenly goes.
+- "Share this result" includes what the code does (never the code itself).
+- 57 new interface strings in all eight languages (machine translations, like the rest).
+- 8 new unit tests (287) and 3 new smoke checks (87).
+
+### Changed
+
+- Engine 0.1.25 (code-purpose reader, code-relay page rules, and a genuine "add your card to Apple Pay / Google Wallet" code with "if you did not request this, call ..." is no longer "high risk" with advice about relatives: it is medium with "call the number printed on your card").
+- The detection engine in the background worker grew from 907 kB (286 kB gzip) to 982 kB (307 kB gzip), mostly phrase tables and their translations.
+
 ## [0.3.0] - 2026-12-10
 
 ### Added

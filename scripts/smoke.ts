@@ -531,11 +531,11 @@ async function main(): Promise<void> {
     await checkText(`${MESSAGES.bank} https://example.com/${'very-long-path-segment-'.repeat(12)}?token=${'a'.repeat(160)}`);
     if (await overflow()) noOverflow.push('result');
     await screenshot('9-320px-result');
-    for (const [route, ready] of [['check', '#check-input'], ['scan', '#scan-start'], ['more', '#language'], ['call', '#call-flags'], ['help', '#help-report']] as const) {
+    for (const [route, ready] of [['check', '#check-input'], ['scan', '#scan-start'], ['more', '#language'], ['call', '#call-flags'], ['help', '#help-report'], ['code', '#codeask-rules']] as const) {
       await goto(route, ready);
       if (await overflow()) noOverflow.push(route);
     }
-    check('no sideways scrolling at 320 px on any screen (long links wrap)', noOverflow.length === 6, noOverflow.join(', '));
+    check('no sideways scrolling at 320 px on any screen (long links wrap)', noOverflow.length === 7, noOverflow.join(', '));
     check('suspicious-call guide: opened from the first screen, lists what to listen for and what to do', await (async () => {
       await goto('check', '#check-call');
       await evaluate(`document.querySelector('#check-call').click()`);
@@ -546,11 +546,34 @@ async function main(): Promise<void> {
       await goto('check', '#check-help');
       await evaluate(`document.querySelector('#check-help').click()`);
       await waitFor(`document.querySelector('#help-report')`, 5000);
-      const fromFirst = await evaluate<boolean>(`location.hash === '#help' && ['#help-paid', '#help-code', '#help-app'].every((id) => document.querySelectorAll(id + ' li').length === 3) && document.querySelectorAll('#help-report li').length === 5 && document.querySelector('a.tab[aria-current]')?.dataset.route === 'check'`);
+      const fromFirst = await evaluate<boolean>(`location.hash === '#help' && ['#help-paid', '#help-code', '#help-app'].every((id) => document.querySelectorAll(id + ' li').length === 3) && document.querySelectorAll('#help-relay li').length === 4 && document.querySelectorAll('#help-report li').length === 5 && document.querySelector('a.tab[aria-current]')?.dataset.route === 'check'`);
       await checkText(MESSAGES.bank);
       const fromWarning = await evaluate<boolean>(`document.querySelector('#result-help') !== null`);
       return fromFirst && fromWarning;
     })());
+    check('"someone is asking me for a code": opened from the first screen, with the rules and a way to check the message', await (async () => {
+      await goto('check', '#check-code');
+      await evaluate(`document.querySelector('#check-code').click()`);
+      await waitFor(`document.querySelector('#codeask-rules')`, 5000);
+      const shown = await evaluate<boolean>(`location.hash === '#code' && document.querySelectorAll('#codeask-rules li').length === 4 && document.querySelector('#codeask-check') !== null && document.querySelector('#codeask-help') !== null`);
+      await evaluate(`document.querySelector('#codeask-check').click()`);
+      return shown && (await waitFor(`location.hash === '#check' && document.querySelector('#check-input') !== null`, 5000));
+    })());
+    // Google's issuer template for wallet codes: a genuine message, so the question decides.
+    await checkText('Enter 482913 to verify your Example Bank card ending 4821 for Google Wallet.');
+    check('a wallet code message shows what the code does and asks what the person was doing', (await level()) === 'medium' && (await evaluate<boolean>(`${RESULT}.querySelector('#code-card')?.dataset.purpose === 'wallet' && ${RESULT}.querySelector('.code-does').textContent.includes('phone wallet') && ${RESULT}.querySelectorAll('.code-answers button').length === 6 && ${RESULT}.querySelector('#code-card').textContent.includes('4821')`)));
+    check('answering "paying a toll" turns the card red and leads to the code steps', await (async () => {
+      await evaluate(`${RESULT}.querySelector('[data-answer=fee]').click()`);
+      const red = await waitFor(`${RESULT}.querySelector('#code-card').dataset.judgement === 'stop' && ${RESULT}.querySelector('#code-outcome').textContent.includes('Someone else started this') && ${RESULT}.querySelector('[data-answer=fee]').getAttribute('aria-pressed') === 'true'`, 3000);
+      await evaluate(`${RESULT}.querySelector('[data-answer=mine]').click()`);
+      const green = await waitFor(`${RESULT}.querySelector('#code-card').dataset.judgement === 'match' && ${RESULT}.querySelector('#code-steps') === null`, 3000);
+      await evaluate(`${RESULT}.querySelector('[data-answer=view]').click()`);
+      await evaluate(`document.querySelector('#code-steps').click()`);
+      return red && green && (await waitFor(`location.hash === '#help' && document.querySelectorAll('#help-relay li').length === 4`, 5000));
+    })());
+    await checkText('Enter 482913 to verify your Example Bank card ending 4821 for Google Wallet.');
+    await evaluate(`${RESULT}.querySelector('[data-answer=asked]').click()`);
+    await screenshot('9b-320px-code-card');
     const small = await evaluate<string[]>(`[...document.querySelectorAll('button.button, a.tab, select.input')].filter((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().height < 44).map((e) => e.id || e.textContent.trim().slice(0, 20))`);
     check('touch targets are at least 44 px tall', small.length === 0, small.join(', '));
     await phone(412, 915);

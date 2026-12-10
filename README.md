@@ -7,12 +7,13 @@ SafetyCatch Mobile is the phone companion of the [SafetyCatch](../README.md) sui
 - **Share to check (Android).** In WhatsApp, Messages or the browser, choose **Share**, then **SafetyCatch**. The message and every link in it are checked and you get one clear verdict.
 - **Paste to check (every phone, including iPhone).** A big text box and a **Paste** button.
 - **Check a phone number.** Paste a number, for example one that gave you a missed call: SafetyCatch says which country it is in and what kind of number it is, and warns about premium-rate numbers, satellite and international network numbers, and numbers abroad ("one-ring" scams). Numbers in a message and in QR codes are described too.
+- **What is this code for?** Paste or share a security-code message (a bank, WhatsApp, Apple, Google) and SafetyCatch says what the code really does: "adds a bank card to a phone wallet", "links another computer to your account", "moves your number to a new SIM". Then it asks "What were you doing when this arrived?": if you were paying a toll, viewing a photo or closing a support case, or someone asked you for it, the card turns red, because someone else started this. A button on the first screen, **Someone is asking me for a code**, helps when there is no message yet.
 - **Suspicious call?** A one-page offline guide for the moment someone phones as "your bank", "the police" or "your son": when to hang up, what to do next, and how a family code word works.
 - **Safe QR scanner.** Point the camera at a code, or pick a photo or screenshot. SafetyCatch tells you **what the code does** ("Links a new device to your WhatsApp account", "Asks you to pay 499.00 INR to Example Store", "Adds the Wi-Fi network “Cafe Guest”", "Opens a Microsoft page where you type a sign-in code") and never opens it by itself.
 
 **Try it: https://safetycatch.github.io/safetycatch-scam-checker/** (open it on your phone; on Android choose **Install** to get SafetyCatch in the Share menu).
 
-**Status: 0.3.0, a test version.** 279 unit tests and 84 real-browser smoke checks pass on the local build (headless Chrome on a desktop). It has **not** been tested on a real phone yet, and the translations are machine translations that still need native speakers. See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
+**Status: 0.4.0, a test version.** 287 unit tests and 87 real-browser smoke checks pass on the local build (headless Chrome on a desktop). It has **not** been tested on a real phone yet, and the translations are machine translations that still need native speakers. See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
 ## Who it is for
 
@@ -110,6 +111,7 @@ Please read these. A tool that hides its limits is dangerous.
 - **No Share menu on iPhone.** iOS does not allow web apps to receive shares. Use Paste and the scanner.
 - **Reading text in pictures makes mistakes.** A screenshot of a message can be read on the device, but letters and links can be misread, most of all in photos of a screen, small or decorative fonts and Nastaliq Urdu. The app shows the text it read so you can compare it. It was tested with clean screenshots in Chrome only; on iPhone and Firefox it may say that it cannot read pictures.
 - **QR codes can be hard to read** when blurred, tilted, small, on a glossy screen or in poor light, especially on iPhone, where the app has to use its own decoder (see [docs/QR_DECODER.md](docs/QR_DECODER.md)). Dense codes, such as a WhatsApp or Signal linking code, need the camera close. Only QR codes are read, no other barcode types.
+- **The code card reads the words of the message, not who sent it.** A scammer can copy a company's wording, so the card says what the code *would* do, never that the message is genuine. Bank wording varies; a code message it does not recognise gets the plain "security code" card, and it was tested on English and a few other languages only.
 - **It sees the code, not where it leads.** It does not follow links, so it cannot see a redirect behind a link shortener or what a page shows after it loads.
 - **The first check is slow.** The engine needs one to two and a half seconds to get ready on a fast computer (measured in the smoke test) and probably several seconds on a cheap phone (not measured yet). The app prepares it in the background, but a check right after opening (which is what a share does) waits for it.
 - **If the offline copy is gone.** If you clear the site data but keep the installed app, the next share has no service worker to receive it, and Android sends the shared text to the web server the app was installed from. A static host answers with an error and keeps nothing, but the text did leave the phone. Opening the app once restores the offline copy.
@@ -128,23 +130,23 @@ From `pnpm run build` (minified; gzip in brackets):
 
 | Part | Size |
 |---|---|
-| Page: `app.js` + `app.css` + `index.html` | 63.5 kB (22 kB) |
+| Page: `app.js` + `app.css` + `index.html` | 71.6 kB (24.3 kB) |
 | Camera code (loaded on the first scan) | 3.5 kB (1.6 kB) |
 | Picture text code (on request) | 2.9 kB (1.4 kB) |
-| One language file (only the one in use is loaded) | 20 to 39 kB (about 7 kB) |
-| Background worker: detection engine | 907 kB (286 kB) |
+| One language file (only the one in use is loaded) | 25 to 48 kB (about 8 kB) |
+| Background worker: detection engine | 982 kB (307 kB) |
 | Background worker: QR decoder (loaded only on browsers without their own) | 41 kB (17 kB) |
 | Background worker: phone-number data (loaded only when a text holds a number) | 211 kB (56.5 kB) |
 | Service worker | 4 kB (1.9 kB) |
 | Icons, manifest, licence notices | 72 kB (21 kB) |
-| **Everything, stored for offline use** | **1481 kB (462 kB)** |
+| **Everything, stored for offline use** | **1606 kB (496 kB)** |
 
 The page itself stays small; the engine runs in a background worker so that a slow phone never freezes while it loads.
 
 ## Tests
 
-- **279 unit tests** (`node --test`, TypeScript run directly): share-target parsing, link extraction and de-duplication, safe link display, the combined verdict, a view-model for every kind of QR payload, the open policy, history capping, the share text, language catalogs (complete, same placeholders, really translated), the service-worker policy, the manifest and CSP, colour contrast in both themes, the fallback decoder and the still-picture strategy, and the worker's request handler.
-- **84 smoke checks** in headless Chrome (`pnpm run smoke`): installs and works offline; the text in an English and an Urdu screenshot is read on the device (first with the one-time download, then offline) and checked; the engine worker starts only after the first paint; scam text is high and an ordinary message is safe; a phone number on its own gets a result and a premium-rate number is named with its country; shares arrive by address (GET) and through the service worker (POST, text and picture) with the server switched off; QR pictures drawn by the test's own encoder are decoded by the bundled decoder and classified; **the camera path runs against Chrome's fake camera**; nothing opens without a tap and the friction dialog works; languages and right-to-left; no sideways scrolling at 320 px; history; the camera code and the decoder load only when needed; the path for browsers with their own QR detector (run with a stand-in detector); the CSP blocks every outbound request; no console errors.
+- **287 unit tests** (`node --test`, TypeScript run directly): share-target parsing, the code card ("what this code does" and the answer to "what were you doing?"), link extraction and de-duplication, safe link display, the combined verdict, a view-model for every kind of QR payload, the open policy, history capping, the share text, language catalogs (complete, same placeholders, really translated), the service-worker policy, the manifest and CSP, colour contrast in both themes, the fallback decoder and the still-picture strategy, and the worker's request handler.
+- **87 smoke checks** in headless Chrome (`pnpm run smoke`): installs and works offline; a wallet code message shows what the code does and the "paying a toll" answer turns the card red; the text in an English and an Urdu screenshot is read on the device (first with the one-time download, then offline) and checked; the engine worker starts only after the first paint; scam text is high and an ordinary message is safe; a phone number on its own gets a result and a premium-rate number is named with its country; shares arrive by address (GET) and through the service worker (POST, text and picture) with the server switched off; QR pictures drawn by the test's own encoder are decoded by the bundled decoder and classified; **the camera path runs against Chrome's fake camera**; nothing opens without a tap and the friction dialog works; languages and right-to-left; no sideways scrolling at 320 px; history; the camera code and the decoder load only when needed; the path for browsers with their own QR detector (run with a stand-in detector); the CSP blocks every outbound request; no console errors.
 - The QR pictures in the tests come from a small encoder written for the tests (`test/helpers/qr-encode.ts`), checked bit for bit against an independent encoder, so the decoder is not tested with its own output.
 
 ## Dependencies
@@ -153,7 +155,7 @@ Runtime (bundled into `dist/`):
 
 | Package | Version | Licence | Why |
 |---|---|---|---|
-| [safetycatch-engine](../safetycatch-engine/) | 0.1.24 (`link:../safetycatch-engine`) | Apache-2.0, rules CC-BY-4.0 | All detection. Brings `tldts` 7.6.0 (MIT) with the Public Suffix List (MPL-2.0). |
+| [safetycatch-engine](../safetycatch-engine/) | 0.1.25 (`link:../safetycatch-engine`) | Apache-2.0, rules CC-BY-4.0 | All detection. Brings `tldts` 7.6.0 (MIT) with the Public Suffix List (MPL-2.0). |
 | [libphonenumber-js](https://gitlab.com/catamphetamine/libphonenumber-js) | 1.13.18 (exact) | MIT; number data from Google's libphonenumber, Apache-2.0 | Country and kind of a phone number, with the full ("max") number data. No dependencies. 56.5 kB gzip, loaded only when a text holds a number. Last release 2026-12-03. |
 | [qr](https://github.com/paulmillr/qr) | 0.7.2 (exact) | MIT OR Apache-2.0 | QR decoder for browsers without a built-in one (iPhone, Firefox). Pure JavaScript, no dependencies, 17 kB gzip, last release 2026-09-28. Compared with four alternatives in [docs/QR_DECODER.md](docs/QR_DECODER.md). Only its decoder is shipped. |
 

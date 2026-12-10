@@ -28,6 +28,7 @@ import {
   type Verdict,
 } from 'safetycatch-engine';
 import type { Translator } from './i18n/index.ts';
+import { codeOf, type CodeView, describeCode } from './code-card.ts';
 import { describeNumber, type NumberResult, type PhoneModule } from './number-view.ts';
 import type { PhoneInfo } from './phone.ts';
 import { describeLink, findAppLinks, findLinks, isSingleLink, linkKey, type LinkView, MAX_LINKS, schemeOf } from './links.ts';
@@ -105,6 +106,8 @@ export interface CheckResult {
   preview: string;
   /** For QR codes: what the code does. */
   payload?: PayloadView;
+  /** For a security-code message: what the code really does (the code card). */
+  code?: CodeView;
   /** For QR codes that hand over to an app (call, text, payment): how it may be opened. */
   open: OpenAction | null;
   /** For QR codes: true when the screen should say that SafetyCatch will not open it. */
@@ -317,6 +320,7 @@ export function checkText(input: string, o: CheckOptions): CheckResult | null {
   const extra: Reason[] = [];
   const pending: PendingLink[] = [];
   let capped = false;
+  let code: CodeView | undefined;
 
   const addWebLink = (url: string, raw: string): void => {
     const view = describeLink(url, raw);
@@ -361,7 +365,10 @@ export function checkText(input: string, o: CheckOptions): CheckResult | null {
       addWebLink(found?.url ?? one, found?.raw ?? one);
     }
   } else {
-    parts.push({ verdict: loc(analyzeMessage(text)), origin: 'message' });
+    const message = analyzeMessage(text);
+    parts.push({ verdict: loc(message), origin: 'message' });
+    const read = codeOf(message.meta);
+    if (read) code = describeCode(read, o.t);
     const found = findLinks(text);
     capped = found.more;
     for (const link of found.links) addWebLink(link.url, link.raw);
@@ -385,7 +392,7 @@ export function checkText(input: string, o: CheckOptions): CheckResult | null {
     }
     return link;
   });
-  return {
+  const result: CheckResult = {
     kind: single ? 'link' : 'message',
     source: o.source,
     locale: o.locale,
@@ -402,6 +409,8 @@ export function checkText(input: string, o: CheckOptions): CheckResult | null {
     refused: false,
     input: text,
   };
+  if (code) result.code = code;
+  return result;
 }
 
 /**

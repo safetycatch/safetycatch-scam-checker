@@ -508,6 +508,58 @@ input[type="checkbox"] {
   font-weight: 700;
 }
 
+/* The code card: what a security code does, and "What were you doing?". */
+.code-answers {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.code-answers .button {
+  justify-content: flex-start;
+  text-align: start;
+}
+
+.code-answers .button[aria-pressed='true'] {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.code-question {
+  font-weight: 700;
+  margin-top: 1rem;
+}
+
+.code-card[data-judgement='match'] .code-outcome,
+.code-card[data-judgement='check'] .code-outcome {
+  background: var(--safe-bg);
+  color: var(--safe-fg);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+}
+
+.code-card[data-judgement='check'] .code-outcome {
+  background: var(--medium-bg);
+  color: var(--medium-fg);
+}
+
+.code-card[data-judgement='stop'] {
+  border-color: var(--danger);
+  border-width: 3px;
+}
+
+.code-card[data-judgement='stop'] .code-outcome {
+  background: var(--critical-bg);
+  color: var(--critical-fg);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+}
+
+.code-stop {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
 .preview {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

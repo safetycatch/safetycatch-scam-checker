@@ -19,6 +19,8 @@ export interface CheckContext {
   onHelp: () => void;
   /** Open the guide for a suspicious phone call. */
   onCall: () => void;
+  /** Open the guide for when someone asks for a code. */
+  onCode: () => void;
   /** A message to show above the form (for example "Nothing was shared"). */
   notice: string | null;
 }
@@ -100,6 +102,7 @@ export function renderCheck(ctx: CheckContext): HTMLElement {
     status,
     h('hr'),
     button(t('check.scanCta'), 'secondary large', ctx.onScan, 'qr', { id: 'check-scan' }),
+    button(t('check.codeCta'), 'secondary large', ctx.onCode, undefined, { id: 'check-code' }),
     button(t('check.callCta'), 'secondary large', ctx.onCall, undefined, { id: 'check-call' }),
     button(t('check.helpCta'), 'secondary large', ctx.onHelp, undefined, { id: 'check-help' }),
     h('p', { class: 'privacy', text: t('app.networkNone') }),

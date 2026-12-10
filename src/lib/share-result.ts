@@ -27,6 +27,8 @@ export function buildShareText(result: CheckResult, t: Translator): string {
   const lines: string[] = [t('result.shareIntro'), ''];
   lines.push(`${t(KIND_KEY[result.kind])}: ${t(`level.${result.display}`).toUpperCase()}`);
   if (result.payload) lines.push(defangText(result.payload.does));
+  // What a security code does (never the code itself): the person helping can ask "is that what you were doing?".
+  if (result.code) lines.push(`${t('code.title')}: ${result.code.does}`);
 
   const sites: string[] = [];
   for (const link of result.links) {

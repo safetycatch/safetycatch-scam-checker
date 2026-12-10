@@ -9,6 +9,7 @@
 // textContent only.
 
 import type { CheckResult, LinkResult, Reason } from '../../lib/check.ts';
+import { answerLabel, CODE_ANSWERS, type CodeView, judgeAnswer, judgementText } from '../../lib/code-card.ts';
 import type { NumberResult } from '../../lib/number-view.ts';
 import type { MessageKey, Translator } from '../../lib/i18n/index.ts';
 import type { DisplayLevel, OpenAction } from '../../lib/open-policy.ts';
@@ -107,6 +108,32 @@ function linkCard(link: LinkResult, t: Translator): HTMLElement {
   return card;
 }
 
+/**
+ * The code card: what the code really does, then "What were you doing when this arrived?". The answer
+ * is judged on the device; nothing is stored or sent. Any answer except the matching one turns the card red
+ * and offers the steps for after a code was given.
+ */
+function codeCard(code: CodeView, ctx: ResultContext): HTMLElement {
+  const { t } = ctx;
+  const card = h('section', { class: 'card code-card', id: 'code-card', attrs: { 'data-purpose': code.purpose } }, h('h2', { text: t('code.title') }), h('p', { class: 'does code-does', text: code.does }));
+  const facts = factList(code.facts, t);
+  if (facts) card.append(facts);
+  const outcome = h('div', { class: 'code-outcome', id: 'code-outcome', attrs: { role: 'status', 'aria-live': 'polite' } });
+  const choices = h('div', { class: 'code-answers', attrs: { role: 'group', 'aria-labelledby': 'code-question' } });
+  for (const answer of CODE_ANSWERS) {
+    const choice = button(answerLabel(code.purpose, answer, t), 'secondary', () => {
+      for (const other of choices.querySelectorAll('button')) other.setAttribute('aria-pressed', String(other === choice));
+      const judgement = judgeAnswer(code.purpose, answer);
+      card.setAttribute('data-judgement', judgement);
+      outcome.replaceChildren(...judgementText(code.purpose, judgement, t).map((line, i) => h('p', { class: i === 0 && judgement === 'stop' ? 'code-stop' : 'code-line', text: line })));
+      if (judgement === 'stop') outcome.append(button(t('code.stepsCta'), 'primary', ctx.onHelp, undefined, { id: 'code-steps' }));
+    }, undefined, { 'data-answer': answer, 'aria-pressed': 'false' });
+    choices.append(choice);
+  }
+  card.append(h('p', { class: 'code-question', id: 'code-question', text: t('code.question') }), choices, outcome);
+  return card;
+}
+
 function numberCard(n: NumberResult, t: Translator): HTMLElement {
   const card = h('article', { class: 'card number-card', attrs: { 'data-level': n.level } });
   if (n.level !== 'safe' && n.level !== 'low') card.append(badge(n.level, t));
@@ -162,6 +189,7 @@ export function renderResult(result: CheckResult, ctx: ResultContext): HTMLEleme
     if (controls) card.append(controls);
     root.append(card);
   }
+  if (result.code) root.append(codeCard(result.code, ctx));
   if (result.preview) root.append(h('section', { class: 'card' }, h('h2', { text: t('result.messageLabel') }), h('p', { class: 'preview', text: result.preview })));
 
   // Why.
