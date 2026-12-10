@@ -11,6 +11,7 @@
 import { analyzeMessage, analyzeQrPayload, analyzeUrl } from 'safetycatch-engine';
 import { checkQr, type CheckResult, type CheckSource, checkText } from './check.ts';
 import { type Catalog, en, makeTranslator, type Translator } from './i18n/index.ts';
+import type { PhoneModule } from './number-view.ts';
 import { severityRank } from './open-policy.ts';
 import { MAX_CODES } from './still-plan.ts';
 
@@ -29,10 +30,25 @@ function loadDecoder(): Promise<typeof import('./qr-decode.ts')> {
   return decoder;
 }
 
+/**
+ * The phone-number data (about 50 kB compressed) is loaded only when a text or code may hold a
+ * phone number. If it cannot be loaded, the check goes on without it.
+ */
+let phoneModule: Promise<PhoneModule | undefined> | undefined;
+const PHONE_HINT = /\d(?:[\s().\/-]{0,3}\d){5,}/;
+async function phoneFor(texts: readonly string[]): Promise<PhoneModule | undefined> {
+  if (!texts.some((t) => PHONE_HINT.test(t.slice(0, 100_000)))) return undefined;
+  phoneModule ??= import('./phone.ts').catch(() => {
+    phoneModule = undefined;
+    return undefined;
+  });
+  return phoneModule;
+}
+
 /** A request from the page. `id` is echoed in the response. */
 export type WorkerRequest =
   /** Set the language. `catalog` holds the app's own strings for that language. */
-  | { id: number; type: 'locale'; locale: string; catalog: Partial<Catalog> }
+  | { id: number; type: 'locale'; locale: string; catalog: Partial<Catalog>; region?: string }
   /** Prepare the engine in the background so that the first real check is quick. */
   | { id: number; type: 'warm' }
   /** Check a pasted or shared text. */
@@ -60,6 +76,8 @@ export type WorkerResponse =
 export interface WorkerState {
   locale: string;
   t: Translator;
+  /** The device's country (ISO 3166), for phone numbers written without "+". */
+  region?: string;
   /** How many times the engine's message rules have run (they are slow the first two times). */
   passes: number;
 }
@@ -87,9 +105,10 @@ export function pickRiskiest(results: readonly CheckResult[]): CheckResult | nul
   return best;
 }
 
-function checkCodes(codes: readonly string[], source: CheckSource, state: WorkerState): { result: CheckResult | null; count: number } {
+async function checkCodes(codes: readonly string[], source: CheckSource, state: WorkerState): Promise<{ result: CheckResult | null; count: number }> {
   const unique = [...new Set(codes.filter((c) => typeof c === 'string'))].slice(0, MAX_CODES);
-  const results = unique.map((code) => checkQr(code, { locale: state.locale, t: state.t, source }));
+  const phone = await phoneFor(unique);
+  const results = unique.map((code) => checkQr(code, { locale: state.locale, t: state.t, source, region: state.region, phone }));
   return { result: pickRiskiest(results), count: unique.length };
 }
 
@@ -100,27 +119,30 @@ export async function handleRequest(req: WorkerRequest, state: WorkerState): Pro
       case 'locale':
         state.locale = req.locale;
         state.t = makeTranslator(req.catalog);
+        if (typeof req.region === 'string' && /^[A-Z]{2}$/.test(req.region)) state.region = req.region;
+        else delete state.region;
         return { id: req.id, ok: true, result: null, count: 0 };
       case 'warm':
         if (state.passes < 2) warmEngine(state);
         return { id: req.id, ok: true, result: null, count: 0 };
       case 'text': {
-        const result = checkText(req.input, { locale: state.locale, t: state.t, source: req.source });
+        const phone = await phoneFor([req.input]);
+        const result = checkText(req.input, { locale: state.locale, t: state.t, source: req.source, region: state.region, phone });
         // Checking a message runs the slow message rules, so it counts as a warm-up pass.
         if (result?.kind === 'message') state.passes++;
         return { id: req.id, ok: true, result, count: 0 };
       }
       case 'codes':
-        return { id: req.id, ok: true, ...checkCodes(req.inputs, req.source, state) };
+        return { id: req.id, ok: true, ...(await checkCodes(req.inputs, req.source, state)) };
       case 'frame': {
         const { decodeFrame } = await loadDecoder();
         const code = decodeFrame({ width: req.width, height: req.height, data: new Uint8ClampedArray(req.pixels) });
-        return { id: req.id, ok: true, ...checkCodes(code === null ? [] : [code], req.source, state) };
+        return { id: req.id, ok: true, ...(await checkCodes(code === null ? [] : [code], req.source, state)) };
       }
       case 'still': {
         const { decodeStillPixels } = await loadDecoder();
         const codes = await decodeStillPixels({ width: req.width, height: req.height, data: new Uint8ClampedArray(req.pixels) });
-        return { id: req.id, ok: true, ...checkCodes(codes, req.source, state) };
+        return { id: req.id, ok: true, ...(await checkCodes(codes, req.source, state)) };
       }
       default:
         return { id: (req as { id: number }).id, ok: false };

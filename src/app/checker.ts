@@ -64,7 +64,7 @@ export class Checker {
   private worker: Worker | null = null;
   private nextId = 1;
   private readonly waiting = new Map<number, Waiting>();
-  private locale: { locale: string; catalog: Partial<Catalog> } | null = null;
+  private locale: { locale: string; catalog: Partial<Catalog>; region?: string } | null = null;
 
   private fail(reason: string): void {
     const worker = this.worker;
@@ -123,10 +123,11 @@ export class Checker {
   }
 
   setLocale(locale: string, catalog: Partial<Catalog>): void {
-    this.locale = { locale, catalog };
+    const region = deviceRegion();
+    this.locale = region ? { locale, catalog, region } : { locale, catalog };
     // A worker that is not running yet gets the language when it starts (see ensure()),
     // so choosing the language never starts the engine on its own.
-    if (this.worker) void this.send({ type: 'locale', locale, catalog }).catch(() => undefined);
+    if (this.worker) void this.send({ type: 'locale', ...this.locale }).catch(() => undefined);
   }
 
   /** Ask the worker to prepare the engine while the person is still reading the screen. */
@@ -153,4 +154,20 @@ export class Checker {
     const pixels = image.data.buffer as ArrayBuffer;
     return this.send({ type: 'still', width: image.width, height: image.height, pixels, source }, [pixels]);
   }
+}
+
+/**
+ * The device's country from its language settings ("en-GB" gives "GB"), used to read phone
+ * numbers written without "+". Undefined when no setting names a country.
+ */
+export function deviceRegion(languages: readonly string[] = typeof navigator === 'undefined' ? [] : navigator.languages): string | undefined {
+  for (const tag of languages) {
+    try {
+      const region = new Intl.Locale(tag).region;
+      if (region && /^[A-Z]{2}$/.test(region)) return region;
+    } catch {
+      // not a language tag
+    }
+  }
+  return undefined;
 }

@@ -29,7 +29,7 @@ export interface MoreContext {
   engineVersion: string;
 }
 
-const KIND_KEY: Readonly<Record<HistoryEntry['kind'], MessageKey>> = { message: 'history.message', link: 'history.link', qr: 'history.qr' };
+const KIND_KEY: Readonly<Record<HistoryEntry['kind'], MessageKey>> = { message: 'history.message', link: 'history.link', qr: 'history.qr', number: 'history.number' };
 
 function steps(t: Translator, keys: readonly MessageKey[]): HTMLElement {
   return h('ol', { class: 'steps' }, ...keys.map((k) => h('li', { text: t(k) })));

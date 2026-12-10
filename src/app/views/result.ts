@@ -9,6 +9,7 @@
 // textContent only.
 
 import type { CheckResult, LinkResult, Reason } from '../../lib/check.ts';
+import type { NumberResult } from '../../lib/number-view.ts';
 import type { MessageKey, Translator } from '../../lib/i18n/index.ts';
 import type { DisplayLevel, OpenAction } from '../../lib/open-policy.ts';
 import type { Fact } from '../../lib/qr-view.ts';
@@ -106,6 +107,14 @@ function linkCard(link: LinkResult, t: Translator): HTMLElement {
   return card;
 }
 
+function numberCard(n: NumberResult, t: Translator): HTMLElement {
+  const card = h('article', { class: 'card number-card', attrs: { 'data-level': n.level } });
+  if (n.level !== 'safe' && n.level !== 'low') card.append(badge(n.level, t));
+  const facts = factList(n.facts, t);
+  if (facts) card.append(facts);
+  return card;
+}
+
 function reasonItem(reason: Reason, full: boolean, t: Translator): HTMLElement {
   const item = h('li', { class: `reason level-${reason.severity}`, attrs: { 'data-rule': reason.id } }, svgIcon(reason.severity), h('div', null, h('p', { class: 'reason-title', text: reason.title })));
   if (full) {
@@ -170,6 +179,11 @@ export function renderResult(result: CheckResult, ctx: ResultContext): HTMLEleme
   // Links.
   if (result.links.length > 0) {
     root.append(h('section', { class: 'links' }, h('h2', { text: t('result.links') }), ...result.links.map((l) => linkCard(l, t))));
+  }
+
+  // Phone numbers.
+  if (result.numbers.length > 0) {
+    root.append(h('section', { class: 'numbers' }, h('h2', { text: t('result.numbers') }), ...result.numbers.map((n) => numberCard(n, t))));
   }
 
   // Details: every finding with its explanation, and the raw content of a code.

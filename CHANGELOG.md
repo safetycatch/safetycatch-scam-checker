@@ -5,6 +5,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
+### Added
+
+- **Check a phone number.** Paste a number on its own (for example one that gave you a missed call) and SafetyCatch says which country it is in and what kind of number it is: mobile, landline, free-phone, premium-rate or service, shared-cost, internet phone, personal number and others. Phone numbers in a message, and the number a QR code would call or text, are described the same way under "Phone numbers".
+  - **Premium-rate and service numbers** ("Calls to this number cost more", low): calls and texts cost more than normal and part of the money goes to whoever runs the number.
+  - **Satellite and international network numbers** (+870, +881, +882, +883 and the international premium rate +979; "Satellite or international network number", medium): these belong to no country and can cost several euros or dollars a minute.
+  - **A number in another country**, for a number checked on its own or a QR code that calls or texts it (low): explains the "one-ring" (Wangiri) missed-call scam. The country of the phone is taken from its language settings (`en-GB` gives the United Kingdom); when they name no country, this warning is not given. The United States and Canada are not counted as abroad from each other; the Caribbean +1 countries (such as Jamaica, +1 876) are.
+  - A number on its own always comes with the note that SafetyCatch can tell where a number is and what kind it is, not who uses it.
+  - Numbers in an ordinary message never raise the verdict unless they are premium-rate or satellite numbers.
+- The numbers come from [libphonenumber-js](https://gitlab.com/catamphetamine/libphonenumber-js) 1.13.18 (MIT) with the full number data of Google's libphonenumber (Apache-2.0). It is a separate file of 56.5 kB (gzip) that the background worker loads only when a text holds six or more digits close together; it is stored for offline use with the rest of the app.
+- All new text in the eight languages (machine translations, like the rest).
+- Two new smoke checks (84): a phone number on its own gives a result, and a premium-rate number checked offline is named as one, with its country.
+
+### Changed
+
+- Built with detection engine 0.1.24: "tap your card on your phone" (NFC relay) texts that also ask you to install an app, type your PIN, call a number or that threaten your account now get "Stop".
+- The text box now says it also takes a phone number.
+
 ## [0.2.3] - 2026-12-10
 
 ### Added

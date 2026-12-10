@@ -21,17 +21,17 @@ export interface HistoryEntry {
   at: number;
   kind: CheckKind;
   level: DisplayLevel;
-  /** Website name for links, and for messages and codes with a link; '' when there is none. */
+  /** Website name for links, and for messages and codes with a link; the number for a phone number; '' when there is none. */
   label: string;
 }
 
-const KINDS: readonly string[] = ['message', 'link', 'qr'];
+const KINDS: readonly string[] = ['message', 'link', 'qr', 'number'];
 const LEVELS: readonly string[] = ['safe', 'low', 'medium', 'high', 'critical', 'unknown'];
 
 /** Build the entry for a finished check. Only the minimum is taken from the result. */
 export function entryFor(result: CheckResult, now: number): HistoryEntry {
   const first = result.links[0]?.view;
-  const label = first ? first.domain || first.scheme : '';
+  const label = first ? first.domain || first.scheme : result.kind === 'number' ? (result.numbers[0]?.shown ?? '') : '';
   return { at: now, kind: result.kind, level: result.display, label: visible(label, { max: HISTORY_LABEL_MAX, oneLine: true }) };
 }
 

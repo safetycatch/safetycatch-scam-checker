@@ -6,12 +6,13 @@ SafetyCatch Mobile is the phone companion of the [SafetyCatch](../README.md) sui
 
 - **Share to check (Android).** In WhatsApp, Messages or the browser, choose **Share**, then **SafetyCatch**. The message and every link in it are checked and you get one clear verdict.
 - **Paste to check (every phone, including iPhone).** A big text box and a **Paste** button.
+- **Check a phone number.** Paste a number, for example one that gave you a missed call: SafetyCatch says which country it is in and what kind of number it is, and warns about premium-rate numbers, satellite and international network numbers, and numbers abroad ("one-ring" scams). Numbers in a message and in QR codes are described too.
 - **Suspicious call?** A one-page offline guide for the moment someone phones as "your bank", "the police" or "your son": when to hang up, what to do next, and how a family code word works.
 - **Safe QR scanner.** Point the camera at a code, or pick a photo or screenshot. SafetyCatch tells you **what the code does** ("Links a new device to your WhatsApp account", "Asks you to pay 499.00 INR to Example Store", "Adds the Wi-Fi network “Cafe Guest”", "Opens a Microsoft page where you type a sign-in code") and never opens it by itself.
 
 **Try it: https://safetycatch.github.io/safetycatch-scam-checker/** (open it on your phone; on Android choose **Install** to get SafetyCatch in the Share menu).
 
-**Status: 0.1.0, a test version.** 261 unit tests and 82 real-browser smoke checks pass, on the local build and on the published site (headless Chrome on a desktop). It has **not** been tested on a real phone yet, and the translations are machine translations that still need native speakers. See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
+**Status: 0.3.0, a test version.** 279 unit tests and 84 real-browser smoke checks pass on the local build (headless Chrome on a desktop). It has **not** been tested on a real phone yet, and the translations are machine translations that still need native speakers. See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
 ## Who it is for
 
@@ -104,6 +105,7 @@ No location, no contacts, no notifications, no SMS access, no storage access bey
 Please read these. A tool that hides its limits is dangerous.
 
 - **"No warning signs found" is not "safe".** The engine uses rules, not a list of known bad websites and no reputation service. A brand-new phishing website with an ordinary-looking name and an ordinary message can pass without a warning.
+- **Phone numbers: what kind, not whose.** SafetyCatch knows which country a number is in and whether it is a mobile, landline, premium-rate, satellite number and so on (from Google's libphonenumber data). It does not know who uses a number, has no list of scam numbers, and cannot see who is really calling: caller ID can be faked. Premium-rate short codes (such as five-digit SMS numbers) are not recognised. The warning for numbers abroad needs the phone's language settings to name a country.
 - **It cannot read your SMS inbox or any other app**, by design. You choose what to check. It also cannot warn you by itself while you are reading a message.
 - **No Share menu on iPhone.** iOS does not allow web apps to receive shares. Use Paste and the scanner.
 - **Reading text in pictures makes mistakes.** A screenshot of a message can be read on the device, but letters and links can be misread, most of all in photos of a screen, small or decorative fonts and Nastaliq Urdu. The app shows the text it read so you can compare it. It was tested with clean screenshots in Chrome only; on iPhone and Firefox it may say that it cannot read pictures.
@@ -126,21 +128,23 @@ From `pnpm run build` (minified; gzip in brackets):
 
 | Part | Size |
 |---|---|
-| Page: `app.js` + `app.css` + `index.html` | 55 kB (19 kB) |
+| Page: `app.js` + `app.css` + `index.html` | 63.5 kB (22 kB) |
 | Camera code (loaded on the first scan) | 3.5 kB (1.6 kB) |
-| One language file (only the one in use is loaded) | 12 to 23 kB (about 5 kB) |
-| Background worker: detection engine | 453 kB (148 kB) |
+| Picture text code (on request) | 2.9 kB (1.4 kB) |
+| One language file (only the one in use is loaded) | 20 to 39 kB (about 7 kB) |
+| Background worker: detection engine | 907 kB (286 kB) |
 | Background worker: QR decoder (loaded only on browsers without their own) | 41 kB (17 kB) |
-| Service worker | 3 kB (1.5 kB) |
-| Icons, manifest, licence notices | 35 kB (19 kB) |
-| **Everything, stored for offline use** | **698 kB (241 kB)** |
+| Background worker: phone-number data (loaded only when a text holds a number) | 211 kB (56.5 kB) |
+| Service worker | 4 kB (1.9 kB) |
+| Icons, manifest, licence notices | 72 kB (21 kB) |
+| **Everything, stored for offline use** | **1481 kB (462 kB)** |
 
 The page itself stays small; the engine runs in a background worker so that a slow phone never freezes while it loads.
 
 ## Tests
 
-- **251 unit tests** (`node --test`, TypeScript run directly): share-target parsing, link extraction and de-duplication, safe link display, the combined verdict, a view-model for every kind of QR payload, the open policy, history capping, the share text, language catalogs (complete, same placeholders, really translated), the service-worker policy, the manifest and CSP, colour contrast in both themes, the fallback decoder and the still-picture strategy, and the worker's request handler.
-- **82 smoke checks** in headless Chrome (`pnpm run smoke`): installs and works offline; the text in an English and an Urdu screenshot is read on the device (first with the one-time download, then offline) and checked; the engine worker starts only after the first paint; scam text is high and an ordinary message is safe; shares arrive by address (GET) and through the service worker (POST, text and picture) with the server switched off; QR pictures drawn by the test's own encoder are decoded by the bundled decoder and classified; **the camera path runs against Chrome's fake camera**; nothing opens without a tap and the friction dialog works; languages and right-to-left; no sideways scrolling at 320 px; history; the camera code and the decoder load only when needed; the path for browsers with their own QR detector (run with a stand-in detector); the CSP blocks every outbound request; no console errors.
+- **279 unit tests** (`node --test`, TypeScript run directly): share-target parsing, link extraction and de-duplication, safe link display, the combined verdict, a view-model for every kind of QR payload, the open policy, history capping, the share text, language catalogs (complete, same placeholders, really translated), the service-worker policy, the manifest and CSP, colour contrast in both themes, the fallback decoder and the still-picture strategy, and the worker's request handler.
+- **84 smoke checks** in headless Chrome (`pnpm run smoke`): installs and works offline; the text in an English and an Urdu screenshot is read on the device (first with the one-time download, then offline) and checked; the engine worker starts only after the first paint; scam text is high and an ordinary message is safe; a phone number on its own gets a result and a premium-rate number is named with its country; shares arrive by address (GET) and through the service worker (POST, text and picture) with the server switched off; QR pictures drawn by the test's own encoder are decoded by the bundled decoder and classified; **the camera path runs against Chrome's fake camera**; nothing opens without a tap and the friction dialog works; languages and right-to-left; no sideways scrolling at 320 px; history; the camera code and the decoder load only when needed; the path for browsers with their own QR detector (run with a stand-in detector); the CSP blocks every outbound request; no console errors.
 - The QR pictures in the tests come from a small encoder written for the tests (`test/helpers/qr-encode.ts`), checked bit for bit against an independent encoder, so the decoder is not tested with its own output.
 
 ## Dependencies
@@ -149,7 +153,8 @@ Runtime (bundled into `dist/`):
 
 | Package | Version | Licence | Why |
 |---|---|---|---|
-| [safetycatch-engine](../safetycatch-engine/) | 0.1.0 (`file:../safetycatch-engine`) | Apache-2.0, rules CC-BY-4.0 | All detection. Brings `tldts` 7.6.0 (MIT) with the Public Suffix List (MPL-2.0). |
+| [safetycatch-engine](../safetycatch-engine/) | 0.1.24 (`link:../safetycatch-engine`) | Apache-2.0, rules CC-BY-4.0 | All detection. Brings `tldts` 7.6.0 (MIT) with the Public Suffix List (MPL-2.0). |
+| [libphonenumber-js](https://gitlab.com/catamphetamine/libphonenumber-js) | 1.13.18 (exact) | MIT; number data from Google's libphonenumber, Apache-2.0 | Country and kind of a phone number, with the full ("max") number data. No dependencies. 56.5 kB gzip, loaded only when a text holds a number. Last release 2026-12-03. |
 | [qr](https://github.com/paulmillr/qr) | 0.7.2 (exact) | MIT OR Apache-2.0 | QR decoder for browsers without a built-in one (iPhone, Firefox). Pure JavaScript, no dependencies, 17 kB gzip, last release 2026-09-28. Compared with four alternatives in [docs/QR_DECODER.md](docs/QR_DECODER.md). Only its decoder is shipped. |
 
 Development only: `typescript` 7.0.2, `esbuild` 0.28.2, `@types/node` 24.19.4. No test framework, no browser automation library (the smoke test speaks the DevTools Protocol directly), no UI framework.

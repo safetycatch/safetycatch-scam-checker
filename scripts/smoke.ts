@@ -353,6 +353,17 @@ async function main(): Promise<void> {
     check('ordinary message is rated safe (and is not called "guaranteed safe")', (await level()) === 'safe' && (await evaluate<boolean>(`${RESULT}.querySelector('.verdict-sub').textContent.includes('not a guarantee')`)), `second check took ${laterCheckMs} ms`);
     await screenshot('3-result-safe');
 
+    // A phone number on its own (offline: the phone data must have been stored with the app).
+    // 0909 879 0xxx is a UK premium-rate range Ofcom keeps for drama, so it is never a real line.
+    check('a phone number gives a result', await checkText('+44 909 879 0000'));
+    const numberCard = await evaluate<string>(`${RESULT}.querySelector('.number-card')?.textContent ?? ''`);
+    check(
+      'a premium-rate number is named as one, with its country',
+      (await evaluate<string>(`${RESULT}.dataset.kind`)) === 'number' && (await evaluate<boolean>(`${RESULT}.querySelector('[data-rule="app.number.premium"]') !== null`)) && numberCard.includes('United Kingdom') && numberCard.includes('Premium-rate'),
+      `${await level()}; ${numberCard.slice(0, 160)}`,
+    );
+    await screenshot('3b-result-number');
+
     // Paste button: uses the clipboard when the browser allows it, else explains how to paste by hand.
     await goto('check', '#check-paste');
     const clipboardWritten = await evaluate<boolean>(`navigator.clipboard.writeText(${js(MESSAGES.recipe)}).then(() => true, () => false)`);

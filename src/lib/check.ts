@@ -12,6 +12,8 @@
 //  4. If any part failed, the result is never "safe": below medium it shows "could not check".
 //  5. If not everything was checked (text too long, too many links), the result is at least "low".
 //  6. A device sign-in code link that arrives inside a message is at least "high".
+//  7. Phone numbers (when the phone module is loaded) add the app's own reasons: premium-rate,
+//     personal and satellite numbers, and, for a number checked on its own, a number abroad.
 
 import {
   analyzeAuthFlow,
@@ -26,6 +28,8 @@ import {
   type Verdict,
 } from 'safetycatch-engine';
 import type { Translator } from './i18n/index.ts';
+import { describeNumber, type NumberResult, type PhoneModule } from './number-view.ts';
+import type { PhoneInfo } from './phone.ts';
 import { describeLink, findAppLinks, findLinks, isSingleLink, linkKey, type LinkView, MAX_LINKS, schemeOf } from './links.ts';
 import { type DisplayLevel, type OpenAction, openActionFor, severityRank } from './open-policy.ts';
 import { describePayload, type Fact, type PayloadView } from './qr-view.ts';
@@ -36,12 +40,12 @@ export const MAX_INPUT_CHARS = 100_000;
 /** At most this many advice lines are shown. */
 export const MAX_ADVICE = 4;
 
-export type CheckKind = 'message' | 'link' | 'qr';
+export type CheckKind = 'message' | 'link' | 'qr' | 'number';
 /** Where the input came from. */
 export type CheckSource = 'paste' | 'share' | 'camera' | 'picture';
 /** Which part of the check a reason came from. */
 type Origin = 'message' | 'link' | 'qr' | 'app';
-type NoteId = 'truncated' | 'links-capped' | 'partly-english' | 'part-failed';
+type NoteId = 'truncated' | 'links-capped' | 'partly-english' | 'part-failed' | 'number-limits';
 
 /** One reason behind the verdict, ready to show. */
 export interface Reason {
@@ -94,6 +98,8 @@ export interface CheckResult {
   /** What to do next, most important first. Empty for a clean result. */
   advice: string[];
   links: LinkResult[];
+  /** Phone numbers found (empty when there are none or the phone module could not load). */
+  numbers: NumberResult[];
   notes: Note[];
   /** Sanitised start of the checked message ('' for links and QR codes). */
   preview: string;
@@ -114,6 +120,10 @@ export interface CheckOptions {
   /** The app's translator (for the few strings the app adds itself). */
   t: Translator;
   source: CheckSource;
+  /** The device's country (ISO 3166, e.g. "GB"), used for numbers written without "+". */
+  region?: string | undefined;
+  /** The phone module, when the text may hold a phone number and it could be loaded. */
+  phone?: PhoneModule | undefined;
 }
 
 /** One engine verdict plus where it came from. */
@@ -236,8 +246,59 @@ function partialReason(o: CheckOptions): Reason {
   return { id: 'app.partial-check', severity: 'low', title: o.t('reason.partial.title'), detail: o.t('reason.partial.detail'), origin: 'app' };
 }
 
+/** Facts and reasons for the phone numbers of a check. */
+function numberParts(infos: readonly PhoneInfo[], o: CheckOptions, alone: boolean): { numbers: NumberResult[]; reasons: Reason[] } {
+  const numbers: NumberResult[] = [];
+  const reasons: Reason[] = [];
+  if (!o.phone) return { numbers, reasons };
+  for (const info of infos) {
+    const d = describeNumber(info, { locale: o.locale, t: o.t, region: o.region, phone: o.phone }, alone);
+    numbers.push(d.result);
+    reasons.push(...d.reasons);
+  }
+  return { numbers, reasons };
+}
+
+/** Put the phone-number advice into the advice list when a number raised a reason. */
+function withNumberAdvice(advice: readonly string[], numberReasons: readonly Reason[], o: CheckOptions): string[] {
+  if (numberReasons.length === 0) return [...advice];
+  const line = o.t('advice.number');
+  const fallback = o.t('advice.fallback');
+  const out = advice.filter((a) => a !== fallback && a !== line);
+  out.push(line);
+  return out.slice(-MAX_ADVICE);
+}
+
+/** The number in a tel:, sms: or similar link, without the scheme and anything after it. */
+function numberInAppLink(raw: string): string | null {
+  return /^(?:tel|callto|sms|smsto|mms|mmsto|facetime|facetime-audio):(?:\/\/)?(\+?[\d\s().-]{3,30})/i.exec(raw.trim())?.[1] ?? null;
+}
+
+/** Check one phone number on its own. */
+function checkNumber(info: PhoneInfo, text: string, o: CheckOptions): CheckResult {
+  const { numbers, reasons } = numberParts([info], o, true);
+  const c = combineVerdicts([], reasons);
+  return {
+    kind: 'number',
+    source: o.source,
+    locale: o.locale,
+    level: c.level,
+    display: c.display,
+    incomplete: false,
+    reasons: c.reasons,
+    advice: withNumberAdvice([], reasons, o),
+    links: [],
+    numbers,
+    notes: [{ id: 'number-limits', text: o.t('note.numberLimits') }],
+    preview: '',
+    open: null,
+    refused: false,
+    input: text,
+  };
+}
+
 /**
- * Check a pasted or shared text: a message, or a single link.
+ * Check a pasted or shared text: a message, a single link or a single phone number.
  * Returns null when there is nothing to check.
  */
 export function checkText(input: string, o: CheckOptions): CheckResult | null {
@@ -247,7 +308,12 @@ export function checkText(input: string, o: CheckOptions): CheckResult | null {
   if (text.trim() === '') return null;
   const loc = (v: Verdict): Verdict => localize(v, o.locale);
   const single = isSingleLink(text);
+  if (!single && o.phone) {
+    const lone = o.phone.singleNumber(text, o.region);
+    if (lone) return checkNumber(lone, text, o);
+  }
   const parts: Part[] = [];
+  const phoneInfos: PhoneInfo[] = [];
   const extra: Reason[] = [];
   const pending: PendingLink[] = [];
   let capped = false;
@@ -281,6 +347,9 @@ export function checkText(input: string, o: CheckOptions): CheckResult | null {
     if (worse) parts.push({ verdict: url, origin: 'link', about });
     const payload = describePayload(raw, qr, o.t, { dangerous: isCodeRunningLink(qr) || (worse && levelRank(url.level) >= levelRank('medium')) });
     pending.push({ view: describeLink(raw), level: worse ? url.level : qr.level, incomplete: isIncomplete(qr) || (worse && isIncomplete(url)), payload, neverOpen: payload.neverOpen });
+    const number = numberInAppLink(raw);
+    const info = number === null ? null : (o.phone?.numberFromLink(number, o.region) ?? null);
+    if (info) phoneInfos.push(info);
   };
 
   if (single) {
@@ -297,8 +366,12 @@ export function checkText(input: string, o: CheckOptions): CheckResult | null {
     capped = found.more;
     for (const link of found.links) addWebLink(link.url, link.raw);
     for (const raw of findAppLinks(text)) addAppLink(raw);
+    for (const info of o.phone?.findNumbers(text, o.region) ?? []) if (!phoneInfos.some((p) => p.e164 === info.e164)) phoneInfos.push(info);
   }
   if (capped || overLong) extra.push(partialReason(o));
+  // A tel: or sms: link checked on its own is like a number checked on its own.
+  const phones = numberParts(phoneInfos.slice(0, 5), o, single);
+  extra.push(...phones.reasons);
 
   const c = combineVerdicts(parts, extra, o.t('advice.fallback'));
   const links = pending.map((p): LinkResult => {
@@ -320,8 +393,9 @@ export function checkText(input: string, o: CheckOptions): CheckResult | null {
     display: c.display,
     incomplete: c.incomplete,
     reasons: c.reasons,
-    advice: c.advice,
+    advice: withNumberAdvice(c.advice, phones.reasons, o),
     links,
+    numbers: phones.numbers,
     notes: buildNotes(c, o, capped, overLong),
     preview: single ? '' : visible(text, { max: 280 }),
     open: null,
@@ -367,7 +441,11 @@ export function checkQr(input: string, o: CheckOptions): CheckResult {
     }
   }
   const view = describePayload(payload, qr, o.t, { dangerous });
-  const c = combineVerdicts(parts, overLong ? [partialReason(o)] : [], o.t('advice.fallback'));
+  // A code that calls or texts a number: say what kind of number it is.
+  const number = view.kind === 'phone' || view.kind === 'sms' ? numberInAppLink(payload) : null;
+  const info = number === null ? null : (o.phone?.numberFromLink(number, o.region) ?? null);
+  const phones = numberParts(info ? [info] : [], o, true);
+  const c = combineVerdicts(parts, [...(overLong ? [partialReason(o)] : []), ...phones.reasons], o.t('advice.fallback'));
 
   const links: LinkResult[] = [];
   let open: OpenAction | null = null;
@@ -391,8 +469,9 @@ export function checkQr(input: string, o: CheckOptions): CheckResult {
     display: c.display,
     incomplete: c.incomplete,
     reasons: c.reasons,
-    advice: c.advice,
+    advice: withNumberAdvice(c.advice, phones.reasons, o),
     links,
+    numbers: phones.numbers,
     notes: buildNotes(c, o, false, overLong),
     preview: '',
     payload: view,

@@ -19,6 +19,7 @@ const KIND_KEY: Readonly<Record<CheckResult['kind'], MessageKey>> = {
   message: 'history.message',
   link: 'history.link',
   qr: 'history.qr',
+  number: 'history.number',
 };
 
 /** Build the text for the system share sheet (or the clipboard). */
@@ -34,6 +35,9 @@ export function buildShareText(result: CheckResult, t: Translator): string {
     if (site !== ':' && !sites.includes(shown)) sites.push(shown);
   }
   if (sites.length > 0) lines.push(`${t('result.website')}: ${sites.slice(0, SHARE_MAX_ITEMS).join(', ')}`);
+  // Phone numbers are shared so that the other person can look at them too.
+  const numbers = result.numbers.map((n) => n.shown).slice(0, SHARE_MAX_ITEMS);
+  if (numbers.length > 0) lines.push(`${t('result.numbers')}: ${numbers.join(', ')}`);
 
   const reasons = result.reasons.filter((r) => r.severity !== 'safe').slice(0, SHARE_MAX_ITEMS);
   if (reasons.length > 0) {

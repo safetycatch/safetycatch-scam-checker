@@ -96,6 +96,8 @@ ${'='.repeat(79)}
     ['SafetyCatch Mobile: NOTICE', await readFile(path.join(ROOT, 'NOTICE'), 'utf8')],
     ['safetycatch-engine: NOTICE', await readFile(path.join(engine, 'NOTICE'), 'utf8')],
     ['qr: MIT License', await readFile(path.join(ROOT, 'node_modules', 'qr', 'LICENSE-MIT'), 'utf8')],
+    ['libphonenumber-js (worker/phone-*.js): MIT License', await readFile(path.join(ROOT, 'node_modules', 'libphonenumber-js', 'LICENSE'), 'utf8')],
+    ['libphonenumber-js phone number data, from Google libphonenumber: Apache License 2.0', await readFile(path.join(ROOT, 'node_modules', 'libphonenumber-js', 'LICENSE.Apache'), 'utf8')],
     ['tldts and tldts-core: MIT License', await first([path.join(engine, 'node_modules', 'tldts', 'LICENSE'), path.join(ROOT, 'node_modules', 'tldts', 'LICENSE')])],
     ['Text reader (ocr/worker.js): tesseract.js, Apache License 2.0 (text at the end of this file)', await readFile(path.join(ROOT, 'node_modules', 'tesseract.js', 'LICENSE.md'), 'utf8')],
     ['Text reader (ocr/worker.js): notices of the code bundled inside it', await readFile(path.join(ROOT, 'node_modules', 'tesseract.js', 'dist', 'worker.min.js.LICENSE.txt'), 'utf8')],
@@ -262,8 +264,9 @@ async function main(): Promise<void> {
   group('camera code (loaded on first scan)', (f) => f.startsWith('chunks/scanner'));
   group('picture text code (on request)', (f) => f.startsWith('chunks/ocr'));
   group('languages (loaded one at a time)', (f) => f.startsWith('chunks/') && !f.startsWith('chunks/scanner') && !f.startsWith('chunks/ocr'));
-  group('worker: detection engine', (f) => f === 'checker.js' || (f.startsWith('worker/') && !f.includes('qr-decode')));
+  group('worker: detection engine', (f) => f === 'checker.js' || (f.startsWith('worker/') && !f.includes('qr-decode') && !f.includes('phone')));
   group('worker: QR decoder (only if needed)', (f) => f.startsWith('worker/') && f.includes('qr-decode'));
+  group('worker: phone numbers (only if needed)', (f) => f.startsWith('worker/') && f.includes('phone'));
   group('service worker', (f) => f === 'sw.js');
   group('icons, manifest, licence notices', (f) => f.startsWith('icons/') || f === 'manifest.webmanifest' || f === 'licenses.txt');
   group('total download', () => true);
