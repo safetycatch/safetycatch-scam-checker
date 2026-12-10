@@ -1,9 +1,9 @@
 // Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 
-// The result screen: one big verdict (icon + words + colour), the top reasons
+// The result screen: one big verdict (icon + words + colour), the top reasons with the words that raised them
 // in plain language, what to do, the links with the website shown prominently,
-// expandable details, and "Share this result".
+// expandable details, and "Share this result" (on a warning, "Ask someone you trust" comes first).
 //
 // Everything shown here comes from untrusted input and is placed with
 // textContent only.
@@ -14,7 +14,7 @@ import type { NumberResult } from '../../lib/number-view.ts';
 import type { MessageKey, Translator } from '../../lib/i18n/index.ts';
 import type { DisplayLevel, OpenAction } from '../../lib/open-policy.ts';
 import type { Fact } from '../../lib/qr-view.ts';
-import { buildShareText } from '../../lib/share-result.ts';
+import { buildShareText, isWarning } from '../../lib/share-result.ts';
 import { button, type Child, h, svgIcon } from '../dom.ts';
 import { requestOpen } from '../open-dialog.ts';
 
@@ -144,13 +144,21 @@ function numberCard(n: NumberResult, t: Translator): HTMLElement {
 
 function reasonItem(reason: Reason, full: boolean, t: Translator): HTMLElement {
   const item = h('li', { class: `reason level-${reason.severity}`, attrs: { 'data-rule': reason.id } }, svgIcon(reason.severity), h('div', null, h('p', { class: 'reason-title', text: reason.title })));
+  const body = item.lastElementChild as HTMLElement;
   if (full) {
-    const body = item.lastElementChild as HTMLElement;
     body.append(h('p', { class: 'reason-detail', text: reason.detail }));
     if (reason.about) body.append(h('p', { class: 'reason-about ltr', attrs: { dir: 'ltr' }, text: reason.about }));
-    if (reason.evidence) body.append(h('p', { class: 'reason-evidence' }, h('span', { class: 'label', text: `${t('result.sawLabel')} ` }), h('bdi', { class: 'ltr', text: reason.evidence })));
   }
+  // The words that raised the warning, also in the short list: a reason tied to the person's own
+  // message is easier to judge than a general one (PhishXplain, 2025).
+  if (reason.evidence) body.append(h('p', { class: 'reason-evidence' }, h('span', { class: 'label', text: `${t('result.sawLabel')} ` }), h('bdi', { class: 'ltr', text: full ? reason.evidence : clipEvidence(reason.evidence) })));
   return item;
+}
+
+/** Short enough for the top of the screen; the full words are under "Details". */
+function clipEvidence(text: string): string {
+  const chars = Array.from(text);
+  return chars.length > 80 ? `${chars.slice(0, 79).join('')}…` : text;
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -166,7 +174,8 @@ async function copyText(text: string): Promise<boolean> {
 export function renderResult(result: CheckResult, ctx: ResultContext): HTMLElement {
   const { t } = ctx;
   const level = result.display;
-  const root = h('section', { class: 'result', attrs: { 'data-level': level, 'data-kind': result.kind, 'data-source': result.source } });
+  const warning = isWarning(result);
+  const root =h('section', { class: 'result', attrs: { 'data-level': level, 'data-kind': result.kind, 'data-source': result.source } });
 
   const title = h('h1', { id: 'view-title', class: 'verdict-title', attrs: { tabindex: '-1' }, text: t(levelKey(level)) });
   root.append(h('div', { class: `verdict level-${level}` }, svgIcon(level, 'icon verdict-icon'), h('div', null, title, h('p', { class: 'verdict-sub', text: t(`verdict.${level}`) }))));
@@ -203,6 +212,10 @@ export function renderResult(result: CheckResult, ctx: ResultContext): HTMLEleme
   if (result.advice.length > 0) {
     root.append(h('section', { class: 'todo' }, h('h2', { text: t('result.whatToDo') }), h('ul', { class: 'advice' }, ...result.advice.map((a) => h('li', { text: a })))));
   }
+  // A warning: "Ask someone you trust" goes here, above the link details, so it is seen without
+  // scrolling; then the guide for people who already clicked, paid or gave a code.
+  const decide = h('div', { class: 'decide' });
+  if (warning) root.append(decide, button(t('result.helpCta'), 'secondary', ctx.onHelp, undefined, { id: 'result-help' }));
 
   // Links.
   if (result.links.length > 0) {
@@ -233,7 +246,7 @@ export function renderResult(result: CheckResult, ctx: ResultContext): HTMLEleme
 
   // Share this result (text only) and start again.
   const manual = h('div', { class: 'share-manual', attrs: { hidden: true } });
-  const share = button(t('result.share'), 'secondary', () => {
+  const share = button(t(warning ? 'result.ask' : 'result.share'), warning ? 'primary' : 'secondary', () => {
     const text = buildShareText(result, t);
     void (async () => {
       if (typeof navigator.share === 'function') {
@@ -257,11 +270,10 @@ export function renderResult(result: CheckResult, ctx: ResultContext): HTMLEleme
       area.select();
     })();
   }, 'share', { 'data-action': 'share' });
-  const again = button(t(result.kind === 'qr' ? 'result.scanAgain' : 'result.again'), 'primary', ctx.onAgain, 'back', { 'data-action': 'again' });
-  root.append(h('div', { class: 'actions' }, again, share), h('p', { class: 'hint', text: t('result.shareHint') }), manual);
-  // A warning: offer the after-a-scam guide, for people who already clicked, paid or gave a code.
-  if (level === 'medium' || level === 'high' || level === 'critical') {
-    root.append(button(t('result.helpCta'), 'quiet', ctx.onHelp, undefined, { id: 'result-help' }));
-  }
+  const again = button(t(result.kind === 'qr' ? 'result.scanAgain' : 'result.again'), warning ? 'secondary' : 'primary', ctx.onAgain, 'back', { 'data-action': 'again' });
+  // On a warning the first action is to check with someone ("check with someone first" is the advice
+  // families, police and AARP repeat most); otherwise checking something else comes first.
+  if (warning) decide.append(h('div', { class: 'actions' }, share, again), h('p', { class: 'hint', text: t('result.askHint') }), manual);
+  else root.append(h('div', { class: 'actions' }, again, share), h('p', { class: 'hint', text: t('result.shareHint') }), manual);
   return root;
 }

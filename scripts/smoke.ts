@@ -542,13 +542,14 @@ async function main(): Promise<void> {
       await waitFor(`document.querySelector('#call-flags')`, 5000);
       return evaluate<boolean>(`location.hash === '#call' && document.querySelectorAll('#call-flags li').length === 7 && document.querySelectorAll('#call-steps li').length === 4 && document.querySelector('a.tab[aria-current]')?.dataset.route === 'check'`);
     })());
-    check('after-a-scam guide: opened from the first screen and from a warning, with steps for money, codes and apps', await (async () => {
+    check('after-a-scam guide: opened from the first screen and from a warning (where "Ask someone you trust" comes first and the reasons show what was seen), with steps for money, codes and apps', await (async () => {
       await goto('check', '#check-help');
       await evaluate(`document.querySelector('#check-help').click()`);
       await waitFor(`document.querySelector('#help-report')`, 5000);
       const fromFirst = await evaluate<boolean>(`location.hash === '#help' && ['#help-paid', '#help-code', '#help-app'].every((id) => document.querySelectorAll(id + ' li').length === 3) && document.querySelectorAll('#help-relay li').length === 4 && document.querySelectorAll('#help-report li').length === 5 && document.querySelector('a.tab[aria-current]')?.dataset.route === 'check'`);
       await checkText(MESSAGES.bank);
-      const fromWarning = await evaluate<boolean>(`document.querySelector('#result-help') !== null`);
+      // On a warning, "Ask someone you trust" is the first action and comes before the link details.
+      const fromWarning = await evaluate<boolean>(`document.querySelector('#result-help') !== null && document.querySelector('.decide .actions')?.firstElementChild?.dataset.action === 'share' && document.querySelector('.decide [data-action=share]')?.classList.contains('primary') === true && !!(document.querySelector('.decide').compareDocumentPosition(document.querySelector('#result-help')) & Node.DOCUMENT_POSITION_FOLLOWING) && document.querySelector('.reasons .reason-evidence') !== null`);
       return fromFirst && fromWarning;
     })());
     check('"someone is asking me for a code": opened from the first screen, with the rules and a way to check the message', await (async () => {

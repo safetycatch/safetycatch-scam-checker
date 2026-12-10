@@ -75,7 +75,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 400 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", "Noto Nastaliq Urdu", "Noto Sans Devanagari", sans-serif;
+  font: 400 1.0625rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", "Noto Nastaliq Urdu", "Noto Sans Devanagari", sans-serif;
   overflow-wrap: break-word;
 }
 
@@ -168,7 +168,7 @@ h3 {
 
 .tagline {
   color: var(--muted);
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 main {
@@ -198,11 +198,11 @@ main {
 .privacy,
 .checked,
 .history-time {
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 .label {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -592,7 +592,7 @@ html[dir="rtl"] dd.ltr {
   border-radius: 8px;
   background: var(--bg);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 .url b {
@@ -611,7 +611,7 @@ html[dir="rtl"] dd.ltr {
 .facts dt {
   margin-block-start: 6px;
   color: var(--muted);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -753,7 +753,7 @@ details.details > * + * {
   min-height: var(--tabs);
   padding: 6px 4px;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   text-align: center;
   text-decoration: none;
@@ -805,4 +805,10 @@ details.details > * + * {
   .button {
     transition: opacity 0.15s;
   }
+}
+
+/* On a warning: "Ask someone you trust", "Check something else" and their hint, above the link details. */
+.decide {
+  display: grid;
+  gap: 8px;
 }

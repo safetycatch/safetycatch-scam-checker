@@ -6,7 +6,7 @@ import { describe, test } from 'node:test';
 import { checkQr, checkText, type CheckResult } from '../src/lib/check.ts';
 import { addEntry, entryFor, HISTORY_LABEL_MAX, HISTORY_MAX, type HistoryEntry, parseHistory, serializeHistory } from '../src/lib/history.ts';
 import { APP_SCHEMES, DELIBERATE_WAIT_SECONDS, frictionFor, openActionFor, openTarget, severityRank, WEB_SCHEMES } from '../src/lib/open-policy.ts';
-import { buildShareText, SHARE_MAX_ITEMS } from '../src/lib/share-result.ts';
+import { buildShareText, isWarning, SHARE_MAX_ITEMS } from '../src/lib/share-result.ts';
 import { EN, LINKS, MESSAGES, QR, t } from './helpers/samples.ts';
 
 describe('what may be opened', () => {
@@ -154,11 +154,18 @@ describe('"Share this result" text', () => {
   test('has the verdict, the reasons and the advice', () => {
     const r = checkText(MESSAGES.parcel, EN) as CheckResult;
     const text = buildShareText(r, t);
-    assert.ok(text.startsWith(t('result.shareIntro')));
+    // A warning asks the other person to look before the sender replies.
+    assert.ok(isWarning(r) && text.startsWith(t('result.askIntro')));
     assert.ok(text.includes(`Message: ${t(`level.${r.display}`).toUpperCase()}`));
     assert.ok(text.includes(`- ${r.reasons[0]?.title}`));
     assert.ok(text.includes(`- ${r.advice[0]}`));
     assert.ok(text.endsWith(t('result.shareOutro')));
+  });
+
+  test('a result without warning signs is shared as a plain result, not as a request to look first', () => {
+    const r = checkText('See you at lunch tomorrow at noon?', EN) as CheckResult;
+    assert.ok(!isWarning(r));
+    assert.ok(buildShareText(r, t).startsWith(t('result.shareIntro')));
   });
 
   test('never contains the message, and website names are made untappable', () => {

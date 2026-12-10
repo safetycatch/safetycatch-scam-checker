@@ -5,6 +5,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
+Warnings that are easier to act on. The changes follow published research on security warnings and what families and fraud services advise most often.
+
+### Added
+
+- **"Ask someone you trust"** is the main button on every warning (medium, high or critical risk). It sends the result, never the message or code, starting with "Can you look at this with me before I reply?". "Check something else" becomes the second button. "Check with someone first" (a family member, or a call to a number you already know) is the advice families, police and AARP repeat most. Results without warning signs keep "Check something else" first and "Share this result" second.
+- **What we saw, in the short list of reasons.** The words that raised each top reason ("parcel is on hold", "within 24 hours") now show right under it, not only under "Details". People judge a warning better when it points at their own message than when it gives a general reason (PhishXplain, 2025).
+- 3 new interface strings in all eight languages (machine translations, like the rest).
+- 1 new unit test (288). The smoke check for the after-a-scam guide also checks the new order on a warning.
+
+### Changed
+
+- **On a warning, the buttons come before the link details**, right after "What to do", so they are seen without scrolling. "Already clicked, paid or gave a code? What to do now" follows them as a full button (it was a quiet link at the very end).
+- **Larger text.** Body text is 17 px (was 16 px) and small labels are 16 px (were 14 to 15 px). Older readers are better served by text well above 16 px.
+
 ## [0.4.0] - 2026-12-11
 
 ### Added

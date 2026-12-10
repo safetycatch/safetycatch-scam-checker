@@ -1,7 +1,7 @@
 // Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 
-// "Share this result": plain text a person can send to a family member to ask
+// "Share this result" (on a warning: "Ask someone you trust"): plain text a person can send to a family member to ask
 // for a second opinion. It contains the verdict, the reasons and the advice.
 //
 // It deliberately leaves out the message itself and the QR payload (they can
@@ -22,9 +22,14 @@ const KIND_KEY: Readonly<Record<CheckResult['kind'], MessageKey>> = {
   number: 'history.number',
 };
 
+/** A result that warns: its share button asks someone to look before the person replies, pays or gives a code. */
+export function isWarning(result: Pick<CheckResult, 'display'>): boolean {
+  return result.display === 'medium' || result.display === 'high' || result.display === 'critical';
+}
+
 /** Build the text for the system share sheet (or the clipboard). */
 export function buildShareText(result: CheckResult, t: Translator): string {
-  const lines: string[] = [t('result.shareIntro'), ''];
+  const lines: string[] = [t(isWarning(result) ? 'result.askIntro' : 'result.shareIntro'), ''];
   lines.push(`${t(KIND_KEY[result.kind])}: ${t(`level.${result.display}`).toUpperCase()}`);
   if (result.payload) lines.push(defangText(result.payload.does));
   // What a security code does (never the code itself): the person helping can ask "is that what you were doing?".
