@@ -15,6 +15,8 @@ export interface CheckContext {
   /** Check the text. Resolves when the result screen is shown or an error was reported. */
   onCheck: (text: string) => Promise<void>;
   onScan: () => void;
+  /** Open the guide for after a scam worked (clicked, paid, gave a code). */
+  onHelp: () => void;
   /** Open the guide for a suspicious phone call. */
   onCall: () => void;
   /** A message to show above the form (for example "Nothing was shared"). */
@@ -99,6 +101,7 @@ export function renderCheck(ctx: CheckContext): HTMLElement {
     h('hr'),
     button(t('check.scanCta'), 'secondary large', ctx.onScan, 'qr', { id: 'check-scan' }),
     button(t('check.callCta'), 'secondary large', ctx.onCall, undefined, { id: 'check-call' }),
+    button(t('check.helpCta'), 'secondary large', ctx.onHelp, undefined, { id: 'check-help' }),
     h('p', { class: 'privacy', text: t('app.networkNone') }),
   );
 }

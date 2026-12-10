@@ -21,6 +21,7 @@ import { clear, h, svgIcon } from './dom.ts';
 import { loadCatalog } from './locales.ts';
 import { clearHistory, loadHistory, loadSettings, saveHistory, saveSettings } from './storage.ts';
 import { renderCall } from './views/call.ts';
+import { renderHelp } from './views/help.ts';
 import { renderCheck } from './views/check.ts';
 import { renderMore } from './views/more.ts';
 import { renderResult } from './views/result.ts';
@@ -28,7 +29,7 @@ import { renderScan } from './views/scan.ts';
 
 declare const __ENGINE_VERSION__: string;
 
-type Route = 'check' | 'scan' | 'more' | 'result' | 'call';
+type Route = 'check' | 'scan' | 'more' | 'result' | 'call' | 'help';
 type Redo = { kind: 'text'; input: string; source: CheckSource } | { kind: 'codes'; inputs: string[]; source: CheckSource };
 interface InstallPromptEvent extends Event {
   prompt(): Promise<unknown>;
@@ -67,7 +68,7 @@ function browserLanguages(): readonly string[] {
 
 function routeOf(hash: string): Route {
   const name = hash.replace(/^#\/?/, '');
-  return name === 'scan' || name === 'more' || name === 'result' || name === 'call' ? name : 'check';
+  return name === 'scan' || name === 'more' || name === 'result' || name === 'call' || name === 'help' ? name : 'check';
 }
 
 function go(route: Route): void {
@@ -92,7 +93,7 @@ function announce(text: string, show = true): void {
 }
 
 function renderNav(active: Route): void {
-  const shown: Route = active === 'result' ? (answer?.result?.kind === 'qr' ? 'scan' : 'check') : active === 'call' ? 'check' : active;
+  const shown: Route = active === 'result' ? (answer?.result?.kind === 'qr' ? 'scan' : 'check') : active === 'call' || active === 'help' ? 'check' : active;
   const item = (route: Route, label: MessageKey, icon: 'message' | 'qr' | 'more'): HTMLElement => {
     const link = h('a', { class: 'tab', attrs: { href: `#${route}`, 'data-route': route } }, svgIcon(icon), h('span', { text: t(label) }));
     if (route === shown) link.setAttribute('aria-current', 'page');
@@ -137,6 +138,7 @@ function render(moveFocus = true): void {
         count: answer.count,
         fromPicture: readFromPicture,
         announce,
+        onHelp: () => go('help'),
         onAgain: () => {
           if (shown.kind === 'qr') autoStartCamera = shown.source === 'camera';
           else if (!readFromPicture) draft = ''; // text read from a picture stays in the box, to be corrected
@@ -159,6 +161,8 @@ function render(moveFocus = true): void {
     main.append(view.element);
   } else if (route === 'call') {
     main.append(renderCall({ t, onBack: () => go('check') }));
+  } else if (route === 'help') {
+    main.append(renderHelp({ t, onBack: () => go('check') }));
   } else if (route === 'more') {
     main.append(
       renderMore({
@@ -213,6 +217,7 @@ function render(moveFocus = true): void {
         onCheck: (text) => runText(text, 'paste'),
         onScan: () => go('scan'),
         onCall: () => go('call'),
+        onHelp: () => go('help'),
       }),
     );
   }

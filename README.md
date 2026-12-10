@@ -11,7 +11,7 @@ SafetyCatch Mobile is the phone companion of the [SafetyCatch](../README.md) sui
 
 **Try it: https://safetycatch.github.io/safetycatch-scam-checker/** (open it on your phone; on Android choose **Install** to get SafetyCatch in the Share menu).
 
-**Status: 0.1.0, a test version.** 261 unit tests and 81 real-browser smoke checks pass, on the local build and on the published site (headless Chrome on a desktop). It has **not** been tested on a real phone yet, and the translations are machine translations that still need native speakers. See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
+**Status: 0.1.0, a test version.** 261 unit tests and 82 real-browser smoke checks pass, on the local build and on the published site (headless Chrome on a desktop). It has **not** been tested on a real phone yet, and the translations are machine translations that still need native speakers. See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
 ## Who it is for
 
@@ -23,6 +23,7 @@ People who get texts, chat messages and QR codes and want a second opinion befor
 - **Why**: the top reasons in plain language. **What to do**: the engine's advice. **Details**: every finding with its explanation.
 - Every link is shown with its **website name first** (`paypa1.example`), the full link broken into lines with the website underlined, and for international names both what it looks like and its real encoded form (`аpple.example` / `xn--pple-43d.example`).
 - **Share this result** sends the verdict as text so that someone can ask a family member. The message itself is not included, and website names are written so that they cannot be tapped (`paypa1[.]example`).
+- **Already clicked, paid or gave a code?** Every warning, and the first screen, opens an offline guide for after a scam worked: what to do if you paid (call the bank on a number you already know, dispute a card payment, gift cards and crypto), if you gave a code or password (change it on the real site, sign out of all devices, two-step verification), and if you installed an app or shared your screen (go offline, remove the remote-control app and accessibility services, use another device). It ends with official reporting lines for the UK (159, 7726), India (1930), the US and Australia.
 
 ### Nothing opens by itself
 
@@ -139,7 +140,7 @@ The page itself stays small; the engine runs in a background worker so that a sl
 ## Tests
 
 - **251 unit tests** (`node --test`, TypeScript run directly): share-target parsing, link extraction and de-duplication, safe link display, the combined verdict, a view-model for every kind of QR payload, the open policy, history capping, the share text, language catalogs (complete, same placeholders, really translated), the service-worker policy, the manifest and CSP, colour contrast in both themes, the fallback decoder and the still-picture strategy, and the worker's request handler.
-- **81 smoke checks** in headless Chrome (`pnpm run smoke`): installs and works offline; the text in an English and an Urdu screenshot is read on the device (first with the one-time download, then offline) and checked; the engine worker starts only after the first paint; scam text is high and an ordinary message is safe; shares arrive by address (GET) and through the service worker (POST, text and picture) with the server switched off; QR pictures drawn by the test's own encoder are decoded by the bundled decoder and classified; **the camera path runs against Chrome's fake camera**; nothing opens without a tap and the friction dialog works; languages and right-to-left; no sideways scrolling at 320 px; history; the camera code and the decoder load only when needed; the path for browsers with their own QR detector (run with a stand-in detector); the CSP blocks every outbound request; no console errors.
+- **82 smoke checks** in headless Chrome (`pnpm run smoke`): installs and works offline; the text in an English and an Urdu screenshot is read on the device (first with the one-time download, then offline) and checked; the engine worker starts only after the first paint; scam text is high and an ordinary message is safe; shares arrive by address (GET) and through the service worker (POST, text and picture) with the server switched off; QR pictures drawn by the test's own encoder are decoded by the bundled decoder and classified; **the camera path runs against Chrome's fake camera**; nothing opens without a tap and the friction dialog works; languages and right-to-left; no sideways scrolling at 320 px; history; the camera code and the decoder load only when needed; the path for browsers with their own QR detector (run with a stand-in detector); the CSP blocks every outbound request; no console errors.
 - The QR pictures in the tests come from a small encoder written for the tests (`test/helpers/qr-encode.ts`), checked bit for bit against an independent encoder, so the decoder is not tested with its own output.
 
 ## Dependencies

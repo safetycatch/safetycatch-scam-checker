@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-10
+
+### Added
+
+- **"Already clicked, paid or gave a code?"**: an offline guide for after a scam worked, opened from the first screen and from every warning ("Be careful", "Stop"). Steps are grouped by what happened: money paid or sent, a code / password / PIN given, an app installed or the screen shared. It ends with official reporting lines (United Kingdom 159 and 7726, India 1930 and cybercrime.gov.in, United States reportfraud.ftc.gov and ic3.gov, Australia scamwatch.gov.au). In all eight languages (machine translations, like the rest). Nothing on the page is opened or sent by the app. One new smoke check (82).
+
+### Changed
+
+- Built with detection engine 0.1.23. Newly recognised: fake "official app" updates sent with a link (Italy's fake INPS app, November 2026), zip or program files sent as a bank or tax notice, "pay one cent to verify", parcel-reshipping job offers, fake "duplicate charge, call within 35 minutes" alerts, pension and benefit threats, and fake iDEAL-to-Wero messages.
+
 ## [0.2.2] - 2026-12-10
 
 ### Changed

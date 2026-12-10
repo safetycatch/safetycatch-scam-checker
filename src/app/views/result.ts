@@ -27,6 +27,8 @@ export interface ResultContext {
   fromPicture: boolean;
   /** Go back to checking or scanning. */
   onAgain: () => void;
+  /** Open the guide for after a scam worked. */
+  onHelp: () => void;
   /** Say something to screen-reader users and show it briefly. */
   announce: (text: string) => void;
 }
@@ -215,5 +217,9 @@ export function renderResult(result: CheckResult, ctx: ResultContext): HTMLEleme
   }, 'share', { 'data-action': 'share' });
   const again = button(t(result.kind === 'qr' ? 'result.scanAgain' : 'result.again'), 'primary', ctx.onAgain, 'back', { 'data-action': 'again' });
   root.append(h('div', { class: 'actions' }, again, share), h('p', { class: 'hint', text: t('result.shareHint') }), manual);
+  // A warning: offer the after-a-scam guide, for people who already clicked, paid or gave a code.
+  if (level === 'medium' || level === 'high' || level === 'critical') {
+    root.append(button(t('result.helpCta'), 'quiet', ctx.onHelp, undefined, { id: 'result-help' }));
+  }
   return root;
 }
