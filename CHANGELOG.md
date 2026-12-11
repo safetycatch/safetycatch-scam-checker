@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-11
+
+### Changed
+
+- **Phone numbers written in Arabic, Urdu, Hindi or Bengali digits are read.** A number such as +٤٤ ٩٠٩ ٨٧٩ ٠٠٠٠ was skipped, because the app only loaded its number data when it saw Western digits. Digits are now read one character for one, so the number is still shown as it was written.
+- **Detection engine 0.1.27.** Native digits count in the message rules too (a scare plus a number to call in Arabic digits is now a callback scam), `call 888.555.0199` with dots counts as a number to call, and the command rules know 2026 tricks (MSBuild running a downloaded project, tar unpacking a file named like a document, curly quotes). See the engine's changelog.
+
 ## [0.5.0] - 2026-12-11
 
 Warnings that are easier to act on. The changes follow published research on security warnings and what families and fraud services advise most often.

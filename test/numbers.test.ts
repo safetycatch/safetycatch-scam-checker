@@ -185,3 +185,34 @@ describe('the worker loads the phone module only when needed', () => {
     assert.equal(deviceRegion(['not a tag!!']), undefined);
   });
 });
+
+describe('numbers written in native digits (0.5.1)', () => {
+  const request = (r: Record<string, unknown>): WorkerRequest => ({ id: 1, ...r }) as WorkerRequest;
+  // +44 909 879 0000 (an Ofcom drama number) in Arabic-Indic, Urdu and Devanagari digits
+  const AR = '+\u0664\u0664 \u0669\u0660\u0669 \u0668\u0667\u0669 \u0660\u0660\u0660\u0660';
+  const UR = '+\u06f4\u06f4 \u06f9\u06f0\u06f9 \u06f8\u06f7\u06f9 \u06f0\u06f0\u06f0\u06f0';
+  const HI = '+\u096a\u096a \u096f\u0966\u096f \u096e\u096d\u096f \u0966\u0966\u0966\u0966';
+
+  test('fold one character for one', () => {
+    assert.equal(phone.foldDigits(AR), '+44 909 879 0000');
+    assert.equal(phone.foldDigits(UR).length, UR.length);
+    assert.equal(phone.foldDigits('abc 123'), 'abc 123');
+  });
+
+  test('a single number and a number inside a message are read', () => {
+    for (const n of [AR, UR, HI]) {
+      assert.equal(phone.singleNumber(n)?.e164, '+449098790000');
+      const found = phone.findNumbers(`\u0627\u062a\u0635\u0644 \u0639\u0644\u0649 ${n} \u0627\u0644\u0622\u0646`);
+      assert.equal(found[0]?.e164, '+449098790000');
+      assert.equal(found[0]?.raw, n, 'shown as written');
+    }
+  });
+
+  test('the worker loads the number data for them', async () => {
+    const state = initialState();
+    await handleRequest(request({ type: 'locale', locale: 'en', catalog: {}, region: 'GB' }), state);
+    const res = await handleRequest(request({ type: 'text', input: AR, source: 'paste' }), state);
+    assert.ok(res.ok);
+    assert.equal(res.ok && res.result?.kind, 'number');
+  });
+});

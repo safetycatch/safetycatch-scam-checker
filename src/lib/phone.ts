@@ -106,12 +106,24 @@ function infoOf(p: PhoneNumber, raw: string): PhoneInfo {
  * The input as one phone number, or null when it is something else. A number written without
  * "+" is read as a number of `region` (the device's country), when it is known.
  */
+/**
+ * Arabic-Indic, Extended Arabic-Indic (Urdu, Persian), Devanagari and Bengali digits as 0-9, one character for one,
+ * so positions in the result are positions in the original text (0.5.1).
+ */
+export function foldDigits(text: string): string {
+  return text.replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\u09e6-\u09ef]/g, (ch) => {
+    const c = ch.charCodeAt(0);
+    return String.fromCharCode(0x30 + (c >= 0x9e6 ? c - 0x9e6 : c >= 0x966 ? c - 0x966 : c >= 0x6f0 ? c - 0x6f0 : c - 0x660));
+  });
+}
+
 export function singleNumber(text: string, region?: string): PhoneInfo | null {
   const raw = text.trim();
-  if (!SINGLE.test(raw) || DATE.test(raw)) return null;
-  const digits = digitCount(raw);
+  const folded = foldDigits(raw);
+  if (!SINGLE.test(folded) || DATE.test(folded)) return null;
+  const digits = digitCount(folded);
   if (digits < 6 || digits > 17) return null;
-  const bare = raw.replace(/^(?:tel|callto):\s*/i, '');
+  const bare = folded.replace(/^(?:tel|callto):\s*/i, '');
   const p = parsePhoneNumberFromString(bare, asRegion(region));
   if (p && (p.isValid() || p.isPossible() || NETWORK_CODES.has(p.countryCallingCode))) return infoOf(p, raw);
   return { raw, e164: '', shown: bare, callingCode: '', kind: 'unknown', network: false, valid: false };
@@ -122,7 +134,8 @@ export function singleNumber(text: string, region?: string): PhoneInfo | null {
  * says can exist are taken, so dates, amounts and codes are left alone; numbers on satellite and
  * international networks are taken when their length is possible.
  */
-export function findNumbers(text: string, region?: string): PhoneInfo[] {
+export function findNumbers(original: string, region?: string): PhoneInfo[] {
+  const text = foldDigits(original);
   const found: { at: number; info: PhoneInfo }[] = [];
   const seen = new Set<string>();
   const add = (at: number, info: PhoneInfo): void => {
@@ -132,7 +145,7 @@ export function findNumbers(text: string, region?: string): PhoneInfo[] {
   };
   const defaultCountry = asRegion(region);
   for (const m of findPhoneNumbersInText(text, defaultCountry ? { defaultCountry } : undefined)) {
-    add(m.startsAt, infoOf(m.number, text.slice(m.startsAt, m.endsAt)));
+    add(m.startsAt, infoOf(m.number, original.slice(m.startsAt, m.endsAt)));
   }
   for (const m of text.matchAll(NETWORK_IN_TEXT)) {
     const raw = m[0].trim();

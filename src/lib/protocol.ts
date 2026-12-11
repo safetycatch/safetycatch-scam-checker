@@ -35,7 +35,8 @@ function loadDecoder(): Promise<typeof import('./qr-decode.ts')> {
  * phone number. If it cannot be loaded, the check goes on without it.
  */
 let phoneModule: Promise<PhoneModule | undefined> | undefined;
-const PHONE_HINT = /\d(?:[\s().\/-]{0,3}\d){5,}/;
+// Digits as written in Arabic, Urdu/Persian, Hindi and Bengali count too (0.5.1).
+const PHONE_HINT = /[\d\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\u09e6-\u09ef](?:[\s().\/-]{0,3}[\d\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\u09e6-\u09ef]){5,}/;
 async function phoneFor(texts: readonly string[]): Promise<PhoneModule | undefined> {
   if (!texts.some((t) => PHONE_HINT.test(t.slice(0, 100_000)))) return undefined;
   phoneModule ??= import('./phone.ts').catch(() => {
