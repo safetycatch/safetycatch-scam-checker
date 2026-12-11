@@ -1,6 +1,6 @@
 {
   "name": "safetycatch-scam-checker",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "SafetyCatch Mobile: check a message or link before you tap, and see what a QR code will do before anything opens. Installable, offline web app (PWA).",
   "license": "Apache-2.0",
   "author": "The SafetyCatch Authors",

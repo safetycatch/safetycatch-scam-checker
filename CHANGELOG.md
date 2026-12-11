@@ -5,6 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-11
+
+### Changed
+
+- **Detection engine 0.1.28.** The family-emergency scam is now a high warning ("Grandma, I had an accident, I am at the police station, I need bail money": an emergency story together with a request for bail or money; FBI notice PSA250515), with the advice to hang up and call the person on the number you already have. Messages in Spanish, Portuguese, French and other languages are matched when typed without accents ("numero", "nao"), and more wording is known for unpaid tolls, traffic fines, job offers with daily pay, "write to me on WhatsApp" and "this is my new number". On reported scam texts the engine was not tuned on, Spanish went from 30.9% to 37.8% flagged and Portuguese from 28.9% to 35.5%; no honest set got worse. See the engine's changelog and BENCHMARKS.md.
+- **A parcel notice that only says where to collect the parcel is no longer a warning.** "We could not deliver your parcel, collect it tomorrow at the post office", with no link, fee, address to confirm or number to call, is shown as a low note.
+- Tests: 5 new (296).
+
 ## [0.5.1] - 2026-12-11
 
 ### Changed
