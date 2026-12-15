@@ -104,10 +104,16 @@ export function renderCheck(ctx: CheckContext): HTMLElement {
     submit,
     status,
     h('hr'),
-    button(t('check.scanCta'), 'secondary large', ctx.onScan, 'qr', { id: 'check-scan' }),
-    button(t('check.codeCta'), 'secondary large', ctx.onCode, undefined, { id: 'check-code' }),
-    button(t('check.callCta'), 'secondary large', ctx.onCall, undefined, { id: 'check-call' }),
+    // The urgent path stays in sight; the other guides fold under one question (design plan, step 3).
     button(t('check.helpCta'), 'secondary large', ctx.onHelp, undefined, { id: 'check-help' }),
+    h(
+      'details',
+      { class: 'details more-actions', id: 'check-more' },
+      h('summary', { text: t('check.moreTitle') }),
+      button(t('check.scanCta'), 'secondary large', ctx.onScan, 'qr', { id: 'check-scan' }),
+      button(t('check.codeCta'), 'secondary large', ctx.onCode, undefined, { id: 'check-code' }),
+      button(t('check.callCta'), 'secondary large', ctx.onCall, undefined, { id: 'check-call' }),
+    ),
     h('p', { class: 'privacy', text: t('app.networkNone') }),
   );
 }

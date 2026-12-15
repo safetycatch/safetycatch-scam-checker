@@ -13,7 +13,7 @@ SafetyCatch Mobile is the phone companion of the [SafetyCatch](../README.md) sui
 
 **Try it: https://safetycatch.github.io/safetycatch-scam-checker/** (open it on your phone; on Android choose **Install** to get SafetyCatch in the Share menu).
 
-**Status: 0.6.1, a test version.** 306 unit tests and 87 real-browser smoke checks pass on the local build (headless Chrome on a desktop). It has **not** been tested on a real phone yet, and the translations are machine translations that still need native speakers. See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
+**Status: 0.7.0, a test version.** 319 unit tests and 92 real-browser smoke checks pass on the local build (headless Chrome on a desktop). It has **not** been tested on a real phone yet, and the translations are machine translations that still need native speakers. See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
 ## Who it is for
 
@@ -53,7 +53,7 @@ Requirements: Node.js 22.18 or newer, and the engine in the sibling folder.
 cd ../safetycatch-engine && pnpm install --frozen-lockfile && pnpm run build     # once
 cd ../safetycatch-scam-checker
 pnpm install --frozen-lockfile
-pnpm run check        # typecheck + 303 tests + build into dist/
+pnpm run check        # typecheck + 319 tests + build into dist/
 pnpm run serve        # http://localhost:8080/
 pnpm run smoke        # real-browser test; needs Chrome or Edge (set CHROME_PATH if it is not found)
 ```
@@ -145,8 +145,8 @@ The page itself stays small; the engine runs in a background worker so that a sl
 
 ## Tests
 
-- **303 unit tests** (`node --test`, TypeScript run directly): share-target parsing, the code card ("what this code does" and the answer to "what were you doing?"), link extraction and de-duplication, safe link display, the combined verdict, a view-model for every kind of QR payload, the open policy, history capping, the share text, language catalogs (complete, same placeholders, really translated), the service-worker policy, the manifest and CSP, colour contrast in both themes, the fallback decoder and the still-picture strategy, and the worker's request handler.
-- **87 smoke checks** in headless Chrome (`pnpm run smoke`): installs and works offline; a wallet code message shows what the code does and the "paying a toll" answer turns the card red; the text in an English and an Urdu screenshot is read on the device (first with the one-time download, then offline) and checked; the engine worker starts only after the first paint; scam text is high and an ordinary message is safe; a phone number on its own gets a result and a premium-rate number is named with its country; shares arrive by address (GET) and through the service worker (POST, text and picture) with the server switched off; QR pictures drawn by the test's own encoder are decoded by the bundled decoder and classified; **the camera path runs against Chrome's fake camera**; nothing opens without a tap and the friction dialog works; languages and right-to-left; no sideways scrolling at 320 px; history; the camera code and the decoder load only when needed; the path for browsers with their own QR detector (run with a stand-in detector); the CSP blocks every outbound request; no console errors.
+- **319 unit tests** (`node --test`, TypeScript run directly): share-target parsing, the reporting lines (every line has a verified official source read in the last 365 days, the build fails otherwise; no unverified line is in any language), the code card ("what this code does" and the answer to "what were you doing?"), link extraction and de-duplication, safe link display, the combined verdict, a view-model for every kind of QR payload, the open policy, history capping, the share text, language catalogs (complete, same placeholders, really translated), the service-worker policy, the manifest and CSP, colour contrast in both themes, the fallback decoder and the still-picture strategy, and the worker's request handler.
+- **92 smoke checks** in headless Chrome (`pnpm run smoke`): installs and works offline; the check screen keeps "Already clicked, paid or gave a code?" in sight and folds the other guides under "Something else is happening?" (opens from the keyboard); "Report it" follows the browser's language region (hi-IN shows 1930, en-GB shows Report Fraud and never Action Fraud, an unknown region gets "call your bank first, then the police") and a country chosen under More; a wallet code message shows what the code does and the "paying a toll" answer turns the card red; the text in an English and an Urdu screenshot is read on the device (first with the one-time download, then offline) and checked; the engine worker starts only after the first paint; scam text is high and an ordinary message is safe; a phone number on its own gets a result and a premium-rate number is named with its country; shares arrive by address (GET) and through the service worker (POST, text and picture) with the server switched off; QR pictures drawn by the test's own encoder are decoded by the bundled decoder and classified; **the camera path runs against Chrome's fake camera**; nothing opens without a tap and the friction dialog works; languages and right-to-left; no sideways scrolling at 320 px; history; the camera code and the decoder load only when needed; the path for browsers with their own QR detector (run with a stand-in detector); the CSP blocks every outbound request; no console errors.
 - The QR pictures in the tests come from a small encoder written for the tests (`test/helpers/qr-encode.ts`), checked bit for bit against an independent encoder, so the decoder is not tested with its own output.
 
 ## Dependencies

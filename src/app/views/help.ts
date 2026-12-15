@@ -3,15 +3,20 @@
 
 // "Already clicked, paid or gave a code?": an offline step-by-step guide for the
 // moment after a scam worked. It is grouped by what happened, so a person in a
-// hurry reads only their part. Reporting lines are limited to official numbers
-// and sites that the guide names with their country; nothing here is opened or
-// sent by the app.
+// hurry reads only their part. Reporting lines come from the dated table in
+// lib/report-routes.ts: the person's country first, the others folded below.
+// Nothing here is opened or sent by the app.
 
 import type { MessageKey, Translator } from '../../lib/i18n/index.ts';
+import { type CountryCode, countryName, routesFor, shownCountries } from '../../lib/report-routes.ts';
 import { button, h } from '../dom.ts';
 
 export interface HelpContext {
   t: Translator;
+  /** Interface language, for country names. */
+  locale: string;
+  /** Country to show lines for, or null when unknown (generic line first). */
+  country: CountryCode | null;
   onBack: () => void;
 }
 
@@ -31,8 +36,33 @@ const PARTS: readonly Part[] = [
   { id: 'help-app', title: 'help.appTitle', steps: ['help.app1', 'help.app2', 'help.app3'] },
 ];
 
-/** Official reporting channels (UK: Stop Scams UK 159 and the 7726 text service; India: I4C; US: FTC and FBI IC3; Australia: Scamwatch). */
-const REPORT_LINES: readonly MessageKey[] = ['help.reportUk', 'help.reportIn', 'help.reportUs', 'help.reportAu', 'help.reportOther'];
+function countryLines(t: Translator, country: CountryCode, id?: string): HTMLElement {
+  return h('ul', { class: 'bullets', ...(id ? { id } : {}), attrs: { 'data-country': country } },...routesFor(country).map((line) => h('li', { attrs: { 'data-kind': line.kind }, text: t(line.key) })));
+}
+
+/** "Report it": the person's country first, then a folded list of the other countries with lines. */
+function reportCard(ctx: HelpContext): HTMLElement {
+  const { t, country } = ctx;
+  const card = h('section', { class: 'card', id: 'help-report' }, h('h2', { text: t('help.reportTitle') }), h('p', { text: t('help.report1') }));
+  if (country) {
+    card.append(h('h3', { id: 'report-country', text: t('report.for', { country: countryName(country, ctx.locale) }) }), countryLines(t, country, 'report-lines'));
+  } else {
+    card.append(h('ul', { class: 'bullets', id: 'report-lines' }, h('li', { text: t('report.other') })));
+  }
+  card.append(h('p', { class: 'hint', text: t('report.change') }));
+  const others = shownCountries().filter((c) => c !== country);
+  if (others.length > 0) {
+    card.append(
+      h(
+        'details',
+        { class: 'details', id: 'report-others' },
+        h('summary', { text: t('report.others') }),
+        ...others.flatMap((c) => [h('h3', { text: countryName(c, ctx.locale) }), countryLines(t, c)]),
+      ),
+    );
+  }
+  return card;
+}
 
 export function renderHelp(ctx: HelpContext): HTMLElement {
   const { t } = ctx;
@@ -42,13 +72,7 @@ export function renderHelp(ctx: HelpContext): HTMLElement {
     h('h1', { id: 'view-title', attrs: { tabindex: '-1' }, text: t('help.title') }),
     h('p', { class: 'intro', text: t('help.intro') }),
     ...PARTS.map((part) => h('section', { class: 'card', id: part.id }, h('h2', { text: t(part.title) }), h('ol', { class: 'steps' }, ...part.steps.map((k) => h('li', { text: t(k) }))))),
-    h(
-      'section',
-      { class: 'card', id: 'help-report' },
-      h('h2', { text: t('help.reportTitle') }),
-      h('p', { text: t('help.report1') }),
-      h('ul', { class: 'bullets' }, ...REPORT_LINES.map((k) => h('li', { text: t(k) }))),
-    ),
+    reportCard(ctx),
     h('p', { class: 'hint', text: t('help.calm') }),
     button(t('help.back'), 'secondary', ctx.onBack, 'message', { id: 'help-back' }),
   );

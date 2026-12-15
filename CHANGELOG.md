@@ -5,6 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-16
+
+### Changed
+
+- **"Report it" shows your country first.** The lines now come from one table (`src/lib/report-routes.ts`), one list per country: what to do first, then calls and websites, then where to forward scam texts. The country is the region of the browser's language (`en-GB`, `hi-IN`), or the one chosen under **More → Your country**; it stays on the device. A region without lines gets "call your bank first, then report it to the police". The other countries are folded under "Other countries".
+- **Where every line was read, and when, is recorded** in `src/lib/report-sources.ts` (tests and build only, so the app still names no web address). The build fails when a shown line has no verified source on an official host or was read more than 365 days ago.
+- Lines read on the live official pages on 16 December 2026: United Kingdom 159 (Stop Scams UK), Report Fraud at reportfraud.police.uk or 0300 123 2040 and 7726 (GOV.UK); United States ReportFraud.ftc.gov and 7726 (FTC), ic3.gov; **Canada (new)**: tell the bank and the local police, the Canadian Anti-Fraud Centre at reportcyberandfraud.canada.ca or 1-888-495-8501, and 7726 (Get Cyber Safe); Australia ReportCyber (AFP: Scamwatch does not answer reports) and IDCARE 1800 595 160; **New Zealand (new)**: Netsafe 0508 638 723, Police 105 (Serious Fraud Office) and 7726 (Department of Internal Affairs). India 1930 / cybercrime.gov.in keeps its reading of 12 December 2026: Indian government sites refused automated reads on 16 December, so the planned note that Chakshu is not for lost money was **left out**.
+- **Check screen:** "Already clicked, paid or gave a code?" stays in sight as the urgent path; scanning a QR code, "someone is asking me for a code" and the call guide fold under **"Something else is happening?"** (a native disclosure: keyboard and screen-reader friendly, 3:1 edge, 44 px targets).
+
+### Checked
+
+- 319 unit tests (new `test/report-routes.test.ts`), 92 smoke checks.
+
 ## [0.6.1] - 2026-12-15
 
 Design fixes from the third audit's design review.

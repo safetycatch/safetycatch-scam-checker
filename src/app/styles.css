@@ -645,6 +645,23 @@ details.details > * + * {
   margin-block-start: 10px;
 }
 
+/* "Something else is happening?" on the check screen: a control, so its edge meets 3:1 (WCAG 1.4.11). */
+details.more-actions {
+  border: 2px solid var(--border-strong);
+}
+
+details.more-actions > summary {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  font-size: 1.0625rem;
+}
+
+details.more-actions > summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .share-text {
   width: 100%;
   padding: 10px;

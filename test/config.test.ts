@@ -150,19 +150,24 @@ describe('promises kept by the source code', () => {
 
 describe('settings', () => {
   test('defaults: follow the device language, history off', () => {
-    assert.deepEqual(parseSettings(null), { locale: null, history: false });
-    assert.deepEqual(DEFAULT_SETTINGS, { locale: null, history: false });
+    assert.deepEqual(parseSettings(null), { locale: null, history: false, country: null });
+    assert.deepEqual(DEFAULT_SETTINGS, { locale: null, history: false, country: null });
   });
 
   test('round trip', () => {
-    assert.deepEqual(parseSettings(serializeSettings({ locale: 'ur', history: true })), { locale: 'ur', history: true });
+    assert.deepEqual(parseSettings(serializeSettings({ locale: 'ur', history: true, country: 'IN' })), { locale: 'ur', history: true, country: 'IN' });
+    assert.deepEqual(parseSettings(serializeSettings({ locale: null, history: false, country: 'other' })), { locale: null, history: false, country: 'other' });
   });
 
   test('stored junk falls back to the defaults', () => {
     for (const junk of ['', 'x', '[]', 'null', '{"locale":42,"history":"yes"}', '{"locale":"klingon","history":1}', 'x'.repeat(5000)]) {
-      assert.deepEqual(parseSettings(junk), { locale: null, history: false });
+      assert.deepEqual(parseSettings(junk), { locale: null, history: false, country: null });
     }
-    assert.deepEqual(parseSettings('{"locale":"PT-br","history":true}'), { locale: 'pt', history: true });
+    assert.deepEqual(parseSettings('{"locale":"PT-br","history":true}'), { locale: 'pt', history: true, country: null });
+    // A stored country must be one with lines (or 'other'); 'uk' is read as GB.
+    assert.equal(parseSettings('{"country":"PK"}').country, null);
+    assert.equal(parseSettings('{"country":"uk"}').country, 'GB');
+    assert.equal(parseSettings('{"country":{"x":1}}').country, null);
   });
 });
 

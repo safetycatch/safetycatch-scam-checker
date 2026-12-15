@@ -13,6 +13,7 @@ import { addEntry, entryFor, type HistoryEntry } from '../lib/history.ts';
 import { type Catalog, dirOf, en, makeTranslator, type MessageKey, pickLocale, type Translator } from '../lib/i18n/index.ts';
 import { hasEnoughText } from '../lib/ocr-plan.ts';
 import { severityRank } from '../lib/open-policy.ts';
+import { pickCountry } from '../lib/report-routes.ts';
 import { combineShare, parseLaunch, readStashMeta, type SharedFields } from '../lib/share.ts';
 import { SHARE_CACHE, SHARE_META_KEY, shareFileKey } from '../lib/sw-logic.ts';
 import { APP_NAME, VERSION } from '../version.ts';
@@ -165,7 +166,7 @@ function render(moveFocus = true): void {
   } else if (route === 'code') {
     main.append(renderCode({ t, onCheck: () => go('check'), onHelp: () => go('help') }));
   } else if (route === 'help') {
-    main.append(renderHelp({ t, onBack: () => go('check') }));
+    main.append(renderHelp({ t, locale, country: pickCountry(browserLanguages(), settings.country), onBack: () => go('check') }));
   } else if (route === 'more') {
     main.append(
       renderMore({
@@ -173,6 +174,11 @@ function render(moveFocus = true): void {
         locale,
         localeChoice: settings.locale,
         onLocale: (choice) => void changeLocale(choice),
+        countryChoice: settings.country,
+        onCountry: (choice) => {
+          settings.country = choice;
+          saveSettings(settings);
+        },
         historyOn: settings.history,
         history: entries,
         onHistoryToggle: (on) => {

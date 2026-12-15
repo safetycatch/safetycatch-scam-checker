@@ -25,6 +25,7 @@ import { CSP_META, SECURITY_HEADERS } from '../src/app/csp.ts';
 import { buildManifest, THEME_COLOR } from '../src/app/manifest.ts';
 import { en } from '../src/lib/i18n/en.ts';
 import { OCR_CORE, OCR_DIR, ocrDataPath, OCR_LANGS, OCR_WORKER } from '../src/lib/ocr-plan.ts';
+import { blockedLines, MAX_AGE_DAYS } from '../src/lib/report-sources.ts';
 import { APP_NAME, VERSION } from '../src/version.ts';
 import { ICON_SVG, renderIcon } from './icons.ts';
 
@@ -125,6 +126,9 @@ async function listFiles(dir: string, base = dir): Promise<string[]> {
 
 async function main(): Promise<void> {
   const t0 = Date.now();
+  // A reporting line read more than a year ago must be read again on its official page before a release.
+  const blocked = blockedLines(new Date());
+  if (blocked.length > 0) throw new Error(`Reporting lines without a verified source read in the last ${MAX_AGE_DAYS} days: ${blocked.join(', ')}`);
   await rm(DIST, { recursive: true, force: true });
   await mkdir(path.join(DIST, 'icons'), { recursive: true });
 

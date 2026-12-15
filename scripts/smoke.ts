@@ -546,7 +546,7 @@ async function main(): Promise<void> {
       await goto('check', '#check-help');
       await evaluate(`document.querySelector('#check-help').click()`);
       await waitFor(`document.querySelector('#help-report')`, 5000);
-      const fromFirst = await evaluate<boolean>(`location.hash === '#help' && ['#help-paid', '#help-code', '#help-app'].every((id) => document.querySelectorAll(id + ' li').length === 3) && document.querySelectorAll('#help-relay li').length === 5 && (document.querySelector('#help-relay li:nth-child(2)')?.textContent ?? '').includes('register again') && document.querySelectorAll('#help-report li').length === 5 && document.querySelector('a.tab[aria-current]')?.dataset.route === 'check'`);
+      const fromFirst = await evaluate<boolean>(`location.hash === '#help' && ['#help-paid', '#help-code', '#help-app'].every((id) => document.querySelectorAll(id + ' li').length === 3) && document.querySelectorAll('#help-relay li').length === 5 && (document.querySelector('#help-relay li:nth-child(2)')?.textContent ?? '').includes('register again') && document.querySelectorAll('#report-lines li').length >= 1 && document.querySelector('#report-others summary') !== null && document.querySelector('a.tab[aria-current]')?.dataset.route === 'check'`);
       await checkText(MESSAGES.bank);
       // On a warning, "Ask someone you trust" is the first action and comes before the link details.
       const fromWarning = await evaluate<boolean>(`document.querySelector('#result-help') !== null && document.querySelector('.decide .actions')?.firstElementChild?.dataset.action === 'share' && document.querySelector('.decide [data-action=share]')?.classList.contains('primary') === true && !!(document.querySelector('.decide').compareDocumentPosition(document.querySelector('#result-help')) & Node.DOCUMENT_POSITION_FOLLOWING) && document.querySelector('.reasons .reason-evidence') !== null`);
@@ -578,6 +578,66 @@ async function main(): Promise<void> {
     const small = await evaluate<string[]>(`[...document.querySelectorAll('button.button, a.tab, select.input')].filter((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().height < 44).map((e) => e.id || e.textContent.trim().slice(0, 20))`);
     check('touch targets are at least 44 px tall', small.length === 0, small.join(', '));
     await phone(412, 915);
+
+    // ---- 9c. Check screen: the urgent guide in sight, the others under one question -------------------------------
+    const moreState = await (async () => {
+      await goto('more', '#language');
+      await goto('check', '#check-more');
+      const closed = await evaluate<string>(`(() => {
+        const help = document.querySelector('#check-help'), more = document.querySelector('#check-more'), summary = more?.querySelector('summary');
+        const parts = {
+          details: more instanceof HTMLDetailsElement && !more.open,
+          order: !!(help.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING) && help.getClientRects().length > 0,
+          hidden: ['#check-scan', '#check-code', '#check-call'].every((id) => more.contains(document.querySelector(id)) && !document.querySelector(id).checkVisibility()),
+          label: summary.textContent === 'Something else is happening?',
+          tall: summary.getBoundingClientRect().height >= 44,
+          edge: parseFloat(getComputedStyle(more).borderTopWidth) >= 2,
+        };
+        return Object.entries(parts).filter(([, ok]) => !ok).map(([k]) => k).join(',');
+      })()`);
+      await evaluate(`document.querySelector('#check-more summary').focus()`);
+      for (const type of ['keyDown', 'keyUp']) await s('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, ...(type === 'keyDown' ? { text: '\r' } : {}) });
+      const opened = await waitFor(`document.querySelector('#check-more').open && ['#check-scan', '#check-code', '#check-call'].every((id) => document.querySelector(id).getBoundingClientRect().height >= 44)`, 3000);
+      return closed + (opened ? '' : ',keyboard');
+    })();
+    check('check screen: "Already clicked, paid or gave a code?" comes first, the other guides fold under "Something else is happening?" and open from the keyboard', moreState.replace(/^,/, '') === '', moreState);
+    await screenshot('9c-check-more');
+
+    // ---- 9d. Where to report: the country from the browser's language, or the one chosen under More ------------------
+    const startLanguages = await evaluate<string>(`navigator.languages.join(',')`);
+    const userAgent = await evaluate<string>(`navigator.userAgent`);
+    const reportFor = async (acceptLanguage: string): Promise<{ country: string; text: string; generic: boolean }> => {
+      // A real reload: the language and the country are read when the page starts.
+      await s('Emulation.setUserAgentOverride', { userAgent, acceptLanguage });
+      await evaluate(`location.hash = 'help'`);
+      await s('Page.reload', { ignoreCache: false });
+      await sleep(500);
+      await waitFor(`document.readyState === 'complete' && document.querySelector('#report-lines')`, 15000);
+      return evaluate(`({ country: document.querySelector('#report-lines').dataset.country ?? '', text: document.querySelector('#help-report').textContent, generic: !document.querySelector('#report-country') })`);
+    };
+    const india = await reportFor('hi-IN,hi');
+    check('report lines follow the language region: hi-IN shows India first with 1930', india.country === 'IN' && india.text.includes('1930') && (await evaluate<string>(`document.documentElement.lang`)) === 'hi', JSON.stringify(india).slice(0, 160));
+    const uk = await reportFor('en-GB,en');
+    const ukFirst = await evaluate<string>(`document.querySelector('#report-lines').textContent`);
+    check('en-GB shows 159, Report Fraud and 7726 first, and never "Action Fraud"', uk.country === 'GB' && ukFirst.includes('159') && ukFirst.includes('reportfraud.police.uk') && ukFirst.includes('7726') && !uk.text.includes('Action Fraud'), ukFirst.slice(0, 160));
+    const elsewhere = await reportFor('en-ZZ,en');
+    check('a region without lines gets "call your bank first, then the police", with the other countries folded below', elsewhere.generic && elsewhere.country === '' && elsewhere.text.includes('Call your bank first') && (await evaluate<number>(`document.querySelectorAll('#report-others ul').length`)) === 6);
+    check('the country can be chosen under More, and is kept', await (async () => {
+      await goto('more', '#country');
+      await evaluate(`(() => { const sel = document.querySelector('#country'); sel.value = 'NZ'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+      await goto('help', '#report-lines');
+      const nz = await evaluate<boolean>(`document.querySelector('#report-lines').dataset.country === 'NZ' && document.querySelector('#report-lines').textContent.includes('7726') && document.querySelector('#report-lines').textContent.includes('Netsafe')`);
+      const stored = await evaluate<string>(`localStorage.getItem('safetycatch-scam-checker.settings.v1') ?? ''`);
+      await goto('more', '#country');
+      const options = await evaluate<number>(`document.querySelectorAll('#country option').length`);
+      await evaluate(`(() => { const sel = document.querySelector('#country'); sel.value = ''; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+      return nz && stored.includes('"country":"NZ"') && options === 8;
+    })());
+    await s('Emulation.setUserAgentOverride', { userAgent, acceptLanguage: startLanguages });
+    await evaluate(`location.hash = 'check'`);
+    await s('Page.reload', { ignoreCache: false });
+    await sleep(500);
+    await waitFor(`document.querySelector('#check-input')`, 10000);
 
     // ---- 10. Optional history ----------------------------------------------------------------------------------------
     await goto('more', '#history-toggle');

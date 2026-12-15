@@ -5,6 +5,7 @@
 
 import type { HistoryEntry } from '../../lib/history.ts';
 import { LOCALES, type MessageKey, type Translator } from '../../lib/i18n/index.ts';
+import { countryName, shownCountries } from '../../lib/report-routes.ts';
 import { button, h, svgIcon } from '../dom.ts';
 
 export interface MoreContext {
@@ -14,6 +15,9 @@ export interface MoreContext {
   /** The saved choice, or null when following the device. */
   localeChoice: string | null;
   onLocale: (choice: string | null) => void;
+  /** Saved country for the reporting lines ('other' for none of them), or null when following the device. */
+  countryChoice: string | null;
+  onCountry: (choice: string | null) => void;
   historyOn: boolean;
   history: readonly HistoryEntry[];
   onHistoryToggle: (on: boolean) => void;
@@ -79,6 +83,14 @@ export function renderMore(ctx: MoreContext): HTMLElement {
   select.value = ctx.localeChoice ?? '';
   select.addEventListener('change', () => ctx.onLocale(select.value === '' ? null : select.value));
 
+  // Country for "Report it". Names come from the browser in the interface language.
+  const country = h('select', { id: 'country', class: 'input' });
+  country.append(h('option', { attrs: { value: '' }, text: t('more.countryAuto') }));
+  for (const code of shownCountries()) country.append(h('option', { attrs: { value: code }, text: countryName(code, ctx.locale) }));
+  country.append(h('option', { attrs: { value: 'other' }, text: t('more.countryOther') }));
+  country.value = ctx.countryChoice ?? '';
+  country.addEventListener('change', () => ctx.onCountry(country.value === '' ? null : country.value));
+
   // History.
   const toggle = h('input', { id: 'history-toggle', attrs: { type: 'checkbox' } });
   toggle.checked = ctx.historyOn;
@@ -112,6 +124,7 @@ export function renderMore(ctx: MoreContext): HTMLElement {
     { class: 'view more' },
     h('h1', { id: 'view-title', attrs: { tabindex: '-1' }, text: t('more.title') }),
     h('section', { class: 'card' }, h('h2', null, h('label', { attrs: { for: 'language' }, text: t('more.language') })), select, h('p', { class: 'hint', text: t('more.reviewNote') })),
+    h('section', { class: 'card' }, h('h2', null, h('label', { attrs: { for: 'country' }, text: t('more.country') })), country, h('p', { class: 'hint', text: t('more.countryHint') })),
     h(
       'section',
       { class: 'card' },
