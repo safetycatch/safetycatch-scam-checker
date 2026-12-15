@@ -25,7 +25,9 @@ const PARTS: readonly Part[] = [
   { id: 'help-paid', title: 'help.paidTitle', steps: ['help.paid1', 'help.paid2', 'help.paid3'] },
   { id: 'help-code', title: 'help.codeTitle', steps: ['help.code1', 'help.code2', 'help.code3'] },
   // 0.4: a code typed into a page or read out for someone (wallet, WhatsApp linking, account sign-in, SIM).
-  { id: 'help-relay', title: 'help.relayTitle', steps: ['help.relay1', 'help.relay2', 'help.relay3', 'help.relay4'] },
+  // 0.6: after a WhatsApp registration code is passed on, the other phone is the main device, not a linked one; the
+  // only way back is to register again with the SMS code (WhatsApp help, third audit).
+  { id: 'help-relay', title: 'help.relayTitle', steps: ['help.relay1', 'help.relay2b', 'help.relay2', 'help.relay3', 'help.relay4'] },
   { id: 'help-app', title: 'help.appTitle', steps: ['help.app1', 'help.app2', 'help.app3'] },
 ];
 

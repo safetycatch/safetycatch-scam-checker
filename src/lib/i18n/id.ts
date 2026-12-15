@@ -363,6 +363,7 @@ export const id: Catalog = {
   'help.relayTitle': 'Jika Anda mengetik kode di sebuah halaman atau membacakannya untuk seseorang',
   'help.relay1': 'Kartu bank atau dompet di ponsel: segera telepon nomor di balik kartu Anda. Minta bank memblokir kartu dan menghapus dompet yang tidak Anda tambahkan.',
   'help.relay2': 'WhatsApp atau Telegram: buka Setelan, lalu Perangkat tertaut (Perangkat di Telegram), dan keluarkan setiap perangkat yang tidak Anda kenal. Aktifkan verifikasi dua langkah.',
+  'help.relay2b': 'WhatsApp mengeluarkan Anda di ponsel? Buka WhatsApp, daftar lagi dengan nomor Anda sendiri dan masukkan kode 6 digit yang dikirim lewat SMS: ini mengeluarkan ponsel lain. Jika diminta PIN verifikasi dua langkah yang tidak pernah Anda buat, tunggu waktu yang ditampilkan (hingga 7 hari) lalu coba lagi. Beri tahu kontak Anda bahwa seseorang mungkin menulis atas nama Anda.',
   'help.relay3': 'Akun Apple, Google, atau Microsoft: buka daftar perangkat akun, hapus yang tidak Anda kenal, dan ganti kata sandi.',
   'help.relay4': 'Jika ponsel Anda tiba-tiba tidak ada sinyal, segera telepon operator Anda dari ponsel lain: nomor Anda mungkin sudah dipindahkan.',
   'codeask.title': 'Ada orang yang meminta kode dari saya',

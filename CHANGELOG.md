@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-15
+
+### Fixed
+
+- **The right recovery step after a WhatsApp registration code was passed on.** The help page only said to log out unknown linked devices. After a registration code is passed on, the other phone is the account's main device, not a linked one, and the person's own WhatsApp is already logged out, so that step could not help. A new first step (in all eight languages) follows WhatsApp's own help page: register again with your number and the 6-digit SMS code, which logs the other phone out; if it asks for a two-step PIN you never set, wait the time it shows (up to 7 days); and warn your contacts. Found by the third audit.
+
+### Changed
+
+- Detection engine 0.1.33 (through 0.1.31 and 0.1.32): install commands from addresses that only use a project's name, rebuilt download addresses, CAPTCHA words in a trailing comment, more pipe-to-shell forms and wildcard PowerShell calls are caught in pasted text; accents laid over Latin letters no longer hide words from the message rules.
+
+### Checked
+
+- 305 unit tests (2 new); the browser smoke checks the new step on the help page.
+
 ## [0.5.4] - 2026-12-15
 
 Built with detection engine 0.1.30: scam texts that carry no link.

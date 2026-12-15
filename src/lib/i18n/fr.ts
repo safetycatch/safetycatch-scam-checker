@@ -363,6 +363,7 @@ export const fr: Catalog = {
   'help.relayTitle': 'Si vous avez tapé un code sur une page ou l’avez lu à quelqu’un',
   'help.relay1': 'Carte ou portefeuille sur téléphone : appelez tout de suite le numéro au dos de votre carte. Demandez de bloquer la carte et de retirer les portefeuilles que vous n’avez pas ajoutés.',
   'help.relay2': 'WhatsApp ou Telegram : ouvrez Paramètres, puis Appareils connectés (Appareils dans Telegram), et déconnectez tout appareil inconnu. Activez la vérification en deux étapes.',
+  'help.relay2b': 'WhatsApp vous a déconnecté sur votre téléphone ? Ouvrez WhatsApp, réinscrivez-vous avec votre propre numéro et saisissez le code à 6 chiffres reçu par SMS : cela déconnecte l’autre téléphone. S’il demande un code PIN de vérification en deux étapes que vous n’avez jamais créé, attendez le délai indiqué (jusqu’à 7 jours) puis réessayez. Prévenez vos contacts que quelqu’un peut écrire en votre nom.',
   'help.relay3': 'Compte Apple, Google ou Microsoft : ouvrez la liste des appareils du compte, retirez ceux que vous ne connaissez pas et changez le mot de passe.',
   'help.relay4': 'Si votre téléphone n’a soudain plus de réseau, appelez tout de suite votre opérateur depuis un autre téléphone : votre numéro a peut-être été transféré.',
   'codeask.title': 'Quelqu’un me demande un code',

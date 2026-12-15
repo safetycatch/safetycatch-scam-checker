@@ -363,6 +363,7 @@ export const pt: Catalog = {
   'help.relayTitle': 'Se você digitou um código numa página ou leu para alguém',
   'help.relay1': 'Cartão ou carteira no celular: ligue já para o número no verso do seu cartão. Peça para bloquear o cartão e remover carteiras que você não adicionou.',
   'help.relay2': 'WhatsApp ou Telegram: abra Configurações, depois Aparelhos conectados (Dispositivos no Telegram), e desconecte todo aparelho que você não conhece. Ative a confirmação em duas etapas.',
+  'help.relay2b': 'O WhatsApp saiu da sua conta no celular? Abra o WhatsApp, cadastre de novo o seu próprio número e digite o código de 6 dígitos enviado por SMS: isso desconecta o outro celular. Se ele pedir um PIN de confirmação em duas etapas que você nunca criou, espere o prazo mostrado (até 7 dias) e tente de novo. Avise seus contatos que alguém pode estar escrevendo em seu nome.',
   'help.relay3': 'Conta Apple, Google ou Microsoft: abra a lista de dispositivos da conta, remova os que você não conhece e troque a senha.',
   'help.relay4': 'Se o seu celular ficar de repente sem sinal, ligue já para a sua operadora de outro telefone: o seu número pode ter sido transferido.',
   'codeask.title': 'Alguém está me pedindo um código',

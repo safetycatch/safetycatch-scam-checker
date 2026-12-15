@@ -363,6 +363,7 @@ export const es: Catalog = {
   'help.relayTitle': 'Si escribiste un código en una página o se lo dijiste a alguien',
   'help.relay1': 'Tarjeta o billetera del teléfono: llama ya al número del dorso de tu tarjeta. Pide que bloqueen la tarjeta y quiten las billeteras que no añadiste tú.',
   'help.relay2': 'WhatsApp o Telegram: abre Ajustes, Dispositivos vinculados (Dispositivos en Telegram) y cierra la sesión de todo dispositivo que no conozcas. Activa la verificación en dos pasos.',
+  'help.relay2b': '¿WhatsApp cerró tu sesión en el teléfono? Abre WhatsApp, regístrate de nuevo con tu propio número y escribe el código de 6 dígitos que te envía por SMS: así se cierra la sesión del otro teléfono. Si te pide un PIN de verificación en dos pasos que nunca pusiste, espera el tiempo que indica (hasta 7 días) y vuelve a intentarlo. Avisa a tus contactos de que alguien puede estar escribiendo en tu nombre.',
   'help.relay3': 'Cuenta de Apple, Google o Microsoft: abre la lista de dispositivos de la cuenta, quita los que no conozcas y cambia la contraseña.',
   'help.relay4': 'Si tu teléfono se queda de pronto sin señal, llama enseguida a tu compañía desde otro teléfono: pueden haber pasado tu número a otra SIM.',
   'codeask.title': 'Alguien me pide un código',

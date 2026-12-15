@@ -546,7 +546,7 @@ async function main(): Promise<void> {
       await goto('check', '#check-help');
       await evaluate(`document.querySelector('#check-help').click()`);
       await waitFor(`document.querySelector('#help-report')`, 5000);
-      const fromFirst = await evaluate<boolean>(`location.hash === '#help' && ['#help-paid', '#help-code', '#help-app'].every((id) => document.querySelectorAll(id + ' li').length === 3) && document.querySelectorAll('#help-relay li').length === 4 && document.querySelectorAll('#help-report li').length === 5 && document.querySelector('a.tab[aria-current]')?.dataset.route === 'check'`);
+      const fromFirst = await evaluate<boolean>(`location.hash === '#help' && ['#help-paid', '#help-code', '#help-app'].every((id) => document.querySelectorAll(id + ' li').length === 3) && document.querySelectorAll('#help-relay li').length === 5 && (document.querySelector('#help-relay li:nth-child(2)')?.textContent ?? '').includes('register again') && document.querySelectorAll('#help-report li').length === 5 && document.querySelector('a.tab[aria-current]')?.dataset.route === 'check'`);
       await checkText(MESSAGES.bank);
       // On a warning, "Ask someone you trust" is the first action and comes before the link details.
       const fromWarning = await evaluate<boolean>(`document.querySelector('#result-help') !== null && document.querySelector('.decide .actions')?.firstElementChild?.dataset.action === 'share' && document.querySelector('.decide [data-action=share]')?.classList.contains('primary') === true && !!(document.querySelector('.decide').compareDocumentPosition(document.querySelector('#result-help')) & Node.DOCUMENT_POSITION_FOLLOWING) && document.querySelector('.reasons .reason-evidence') !== null`);
@@ -570,7 +570,7 @@ async function main(): Promise<void> {
       const green = await waitFor(`${RESULT}.querySelector('#code-card').dataset.judgement === 'match' && ${RESULT}.querySelector('#code-steps') === null`, 3000);
       await evaluate(`${RESULT}.querySelector('[data-answer=view]').click()`);
       await evaluate(`document.querySelector('#code-steps').click()`);
-      return red && green && (await waitFor(`location.hash === '#help' && document.querySelectorAll('#help-relay li').length === 4`, 5000));
+      return red && green && (await waitFor(`location.hash === '#help' && document.querySelectorAll('#help-relay li').length === 5`, 5000));
     })());
     await checkText('Enter 482913 to verify your Example Bank card ending 4821 for Google Wallet.');
     await evaluate(`${RESULT}.querySelector('[data-answer=asked]').click()`);

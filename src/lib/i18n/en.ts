@@ -365,6 +365,7 @@ export const en = {
   'help.relayTitle': 'If you typed a code into a page or read it out for someone',
   'help.relay1': 'Bank card or phone wallet: call the number on the back of your card now. Ask the bank to block the card and to remove phone wallets you did not add.',
   'help.relay2': 'WhatsApp or Telegram: open Settings, then Linked devices (Devices in Telegram), and log out every device you do not know. Turn on two-step verification.',
+  'help.relay2b': 'WhatsApp logged you out on your phone? Open WhatsApp, register again with your own number and type the 6-digit code it sends you by SMS: this logs the other phone out. If it asks for a two-step PIN you never set, wait the time it shows (up to 7 days) and try again. Tell your contacts that someone may be writing as you.',
   'help.relay3': 'Apple, Google or Microsoft account: open the account\'s list of devices, remove the ones you do not know and change the password.',
   'help.relay4': 'If your phone suddenly has no signal, call your mobile network from another phone at once: your number may have been moved.',
   'codeask.title': 'Someone is asking me for a code',
