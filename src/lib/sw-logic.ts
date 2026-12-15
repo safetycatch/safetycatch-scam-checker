@@ -87,3 +87,14 @@ export function isOcrAsset(url: string, scopeUrl: string): boolean {
 export function staleCaches(keys: readonly string[], current: string): string[] {
   return keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== current && k !== SHARE_CACHE && k !== ocrCacheName());
 }
+
+/**
+ * Requests for the install step that skip the browser's HTTP cache. GitHub
+ * Pages sends max-age=600, and the entry files (app.js, index.html) keep their
+ * names across releases, so a plain addAll could store the previous release's
+ * entry file next to this release's chunks. `cache: 'reload'` always asks the
+ * server (MDN Request.cache).
+ */
+export function freshRequests(files: readonly string[]): Request[] {
+  return files.map((file) => new Request(file, { cache: 'reload' }));
+}

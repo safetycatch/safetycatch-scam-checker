@@ -52,6 +52,7 @@ SafetyCatch Mobile is a web app that reads hostile content (scam messages, links
 
 **Local data**
 
+- Settings hold only the language, the history switch and the chosen country (a two-letter code); nothing about what was checked.
 - The history is off by default, stores no message, no full link and no code content, is capped at 50 entries, and is validated again when read. It is not encrypted: anyone who can open the browser profile can read it. That is why it holds so little.
 
 **Supply chain**

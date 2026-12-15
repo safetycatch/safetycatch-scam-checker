@@ -5,6 +5,8 @@
 // textContent: shared text, links and QR payloads are hostile input and must
 // never be parsed as HTML. There is no innerHTML anywhere in this app.
 
+import { splitLtrRuns } from '../lib/bidi.ts';
+
 export type Child = Node | string | null | undefined | false;
 
 export interface Props {
@@ -48,6 +50,11 @@ function append(parent: Node, ...children: Child[]): void {
 /** Remove every child of a node. */
 export function clear(node: Node): void {
   while (node.firstChild) node.removeChild(node.firstChild);
+}
+
+/** Text with each phone number and web address in its own left-to-right isolate (see lib/bidi.ts). */
+export function ltrText(text: string): Child[] {
+  return splitLtrRuns(text).map((run) => (run.ltr ? h('bdi', { class: 'ltr', attrs: { dir: 'ltr' }, text: run.text }) : run.text));
 }
 
 /** A button with an optional icon in front of its label. */

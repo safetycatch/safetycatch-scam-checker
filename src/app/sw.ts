@@ -13,7 +13,7 @@
 
 import { collectShare, makeStashMeta, SHARE_FLAG } from '../lib/share.ts';
 import { OCR_CORE, ocrDataPath, ocrStoreLangs, OCR_WORKER } from '../lib/ocr-plan.ts';
-import { cacheName, classifyRequest, isOcrAsset, ocrCacheName, SHARE_CACHE, SHARE_META_KEY, shareFileKey, staleCaches } from '../lib/sw-logic.ts';
+import { cacheName, classifyRequest, freshRequests, isOcrAsset, ocrCacheName, SHARE_CACHE, SHARE_META_KEY, shareFileKey, staleCaches } from '../lib/sw-logic.ts';
 
 declare const self: ServiceWorkerGlobalScope;
 declare const __AG_VERSION__: string;
@@ -26,7 +26,7 @@ const INDEX = new URL('index.html', SCOPE).href;
 self.addEventListener('install', (event) => {
   // No skipWaiting(): an update waits until the app is closed (or until the
   // person taps "Update now"), so a running page never mixes old and new files.
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(__AG_FILES__)));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(freshRequests(__AG_FILES__))));
 });
 
 self.addEventListener('activate', (event) => {
@@ -49,7 +49,7 @@ async function storeReader(langs: readonly string[]): Promise<boolean> {
     for (const file of [OCR_WORKER, OCR_CORE, ...langs.map(ocrDataPath)]) {
       const url = new URL(file, SCOPE).href;
       if (await cache.match(url)) continue;
-      const response = await fetch(url);
+      const response = await fetch(url, { cache: 'reload' });
       if (!response.ok || response.type !== 'basic') return false;
       await cache.put(url, response);
     }

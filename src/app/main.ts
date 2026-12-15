@@ -333,7 +333,7 @@ async function changeLocale(choice: string | null): Promise<void> {
 }
 
 /** Read what the service worker stored for a share, then delete it. */
-async function readStash(): Promise<{ fields: SharedFields; files: Blob[] } | null> {
+async function readStash(): Promise<{ fields: SharedFields; files: Blob[]; skipped: number } | null> {
   if (!('caches' in globalThis)) return null;
   try {
     const base = new URL('./', location.href).href;
@@ -346,7 +346,7 @@ async function readStash(): Promise<{ fields: SharedFields; files: Blob[] } | nu
       const file = await stash.match(new URL(shareFileKey(i), base).href);
       if (file) files.push(await file.blob());
     }
-    return { fields: meta.fields, files };
+    return { fields: meta.fields, files, skipped: meta.skipped };
   } catch {
     return null;
   } finally {
@@ -375,6 +375,7 @@ async function handleLaunch(): Promise<boolean> {
   }
   let fields: SharedFields;
   let files: Blob[] = [];
+  let skipped = 0;
   if (launch.kind === 'query') fields = launch.fields;
   else {
     const stash = await readStash();
@@ -384,6 +385,7 @@ async function handleLaunch(): Promise<boolean> {
     }
     fields = stash.fields;
     files = stash.files;
+    skipped = stash.skipped;
   }
   const text = combineShare(fields);
   draft = text;
@@ -417,7 +419,8 @@ async function handleLaunch(): Promise<boolean> {
     pendingPicture = files[0] ?? null;
     fail('scan', 'scan.noCodeShared');
   }
-  else fail('check', 'check.sharedEmpty');
+  // A file that was too big or not a picture was dropped by the service worker: say so instead of "nothing shared".
+  else fail('check', skipped > 0 ? 'check.sharedSkipped' : 'check.sharedEmpty');
   return true;
 }
 

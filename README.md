@@ -13,7 +13,7 @@ SafetyCatch Mobile is the phone companion of the [SafetyCatch](../README.md) sui
 
 **Try it: https://safetycatch.github.io/safetycatch-scam-checker/** (open it on your phone; on Android choose **Install** to get SafetyCatch in the Share menu).
 
-**Status: 0.7.0, a test version.** 319 unit tests and 92 real-browser smoke checks pass on the local build (headless Chrome on a desktop). It has **not** been tested on a real phone yet, and the translations are machine translations that still need native speakers. See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
+**Status: 0.8.0, a test version.** 328 unit tests and 94 real-browser smoke checks pass on the local build (headless Chrome on a desktop). It has **not** been tested on a real phone yet, and the translations are machine translations that still need native speakers. See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
 ## Who it is for
 
@@ -72,7 +72,7 @@ pnpm run smoke        # real-browser test; needs Chrome or Edge (set CHROME_PATH
 - **Everything is checked on your device.** Messages, links, pictures and camera images are never uploaded. There are no accounts, no ads and no tracking.
 - **The camera** is asked for only after you tap **Start the camera**, and the screen explains why first. Frames are looked at in memory and never stored. The camera is switched off as soon as a code is found or you leave the screen.
 - **History is off** unless you turn it on. It keeps only the time, the kind of check, the verdict and the website name, in your browser's storage. It never keeps the message, the full link or the content of a code. There is a **Clear the history** button, and turning the history off deletes it.
-- The app remembers two settings: the language and whether the history is on.
+- The app remembers three settings: the language, whether the history is on, and the country chosen for the "Report it" lines.
 - Shared text is not left in the address bar or the browser history.
 
 ## Network use

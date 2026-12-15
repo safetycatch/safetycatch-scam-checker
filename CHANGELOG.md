@@ -5,6 +5,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-16
+
+### Added
+
+- **"Worried someone you know is being scammed?"** A fifth card on the after-a-scam page, for the relative or friend who sees the scam while the person in it still believes it (in a study of 17,000 posts, relatives were the ones who spotted the fraud in 74% of cases: arXiv 2611.24899). Five steps, in all 8 languages: look at the very first contact together, search the name with the word "scam" together, ask what has been given, stop contact and make no more payments (including to anyone promising to recover the money for a fee), and call the bank, then report it. The steps follow the New Zealand government's "Help others" page, read on 16 December 2026. Australia's Scamwatch page on the same topic refused automated reads, so nothing from it is used. A test keeps blaming words out of these steps in every language.
+
+### Fixed
+
+- **Phone numbers in Arabic and Urdu showed their digit groups in reverse order** on the after-a-scam page ("0300 123 2040" read as "2040 123 0300"), because of how the Unicode bidi algorithm orders numbers inside right-to-left text. Every phone number and web address in those steps and report lines is now shown in its own left-to-right isolate (`<bdi dir="ltr">`, `src/lib/bidi.ts`). The smoke test measures the rendered order in Arabic.
+- **An update could store the previous release's entry files.** The service worker's install step now asks the server for every file (`cache: 'reload'`) instead of taking a copy from the browser's 10-minute HTTP cache, and so does the text-reader download.
+- **A shared file that was skipped** (over 25 MB, or not a picture) now gets "A shared file could not be checked: it was over 25 MB or was not a picture." instead of "Nothing that can be checked was shared."
+- The small "Show" button is 44 px tall like the other controls (was 40 px).
+- README and THREAT_MODEL now name all three stored settings (language, history switch, country).
+
+### Checked
+
+- 328 unit tests (new `test/round4-0.8.test.ts`), 94 smoke checks.
+- Not done: when some shared pictures were checked and others skipped, the skipped ones are still not mentioned.
+
 ## [0.7.0] - 2026-12-16
 
 ### Changed

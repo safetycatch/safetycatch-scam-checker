@@ -620,6 +620,16 @@ async function main(): Promise<void> {
     const uk = await reportFor('en-GB,en');
     const ukFirst = await evaluate<string>(`document.querySelector('#report-lines').textContent`);
     check('en-GB shows 159, Report Fraud and 7726 first, and never "Action Fraud"', uk.country === 'GB' && ukFirst.includes('159') && ukFirst.includes('reportfraud.police.uk') && ukFirst.includes('7726') && !uk.text.includes('Action Fraud'), ukFirst.slice(0, 160));
+    check('"Worried someone you know is being scammed?" card: five steps, after the urgent cards', await evaluate<boolean>(`document.querySelectorAll('#help-others li').length === 5 && !!(document.querySelector('#help-app').compareDocumentPosition(document.querySelector('#help-others')) & Node.DOCUMENT_POSITION_FOLLOWING)`));
+    const arabicUk = await reportFor('ar-GB,ar');
+    // Rendered order, not just markup: in the Arabic line "0300" must sit to the left of "2040" on screen.
+    const digitOrder = await evaluate<string>(`(() => {
+      const bdi = [...document.querySelectorAll('#report-lines bdi[dir=ltr]')].find((b) => b.textContent === '0300 123 2040');
+      if (!bdi) return 'no bdi';
+      const node = bdi.firstChild, text = node.textContent, at = (s) => { const r = document.createRange(); r.setStart(node, text.indexOf(s)); r.setEnd(node, text.indexOf(s) + s.length); return r.getBoundingClientRect().left; };
+      return at('0300') < at('2040') ? '' : 'reversed';
+    })()`);
+    check('Arabic: the phone number keeps its digit groups in order (0300 123 2040) inside a right-to-left line', arabicUk.country === 'GB' && (await evaluate<string>(`document.documentElement.dir`)) === 'rtl' && digitOrder === '', digitOrder);
     const elsewhere = await reportFor('en-ZZ,en');
     check('a region without lines gets "call your bank first, then the police", with the other countries folded below', elsewhere.generic && elsewhere.country === '' && elsewhere.text.includes('Call your bank first') && (await evaluate<number>(`document.querySelectorAll('#report-others ul').length`)) === 6);
     check('the country can be chosen under More, and is kept', await (async () => {
