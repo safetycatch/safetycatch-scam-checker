@@ -57,9 +57,12 @@ export function renderCheck(ctx: CheckContext): HTMLElement {
       return;
     }
     submit.disabled = true;
+    const label = submit.querySelector('span');
+    if (label) label.textContent = t('check.working');
     status.textContent = t('check.working');
     void ctx.onCheck(text).finally(() => {
       submit.disabled = false;
+      if (label) label.textContent = t('check.submit');
     });
   }, 'safe', { id: 'check-submit' });
 

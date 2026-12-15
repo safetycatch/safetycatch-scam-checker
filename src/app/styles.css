@@ -11,6 +11,7 @@
   --text: #14181c;
   --muted: #47525d;
   --border: #c3ccd4;
+  --border-strong: #6b7782;
   --brand: #0b5d5b;
   --on-brand: #ffffff;
   --focus: #0b57d0;
@@ -40,6 +41,7 @@
     --text: #eef1f4;
     --muted: #b6c0ca;
     --border: #3b4651;
+    --border-strong: #7d8a96;
     --brand: #62cdc7;
     --on-brand: #04201f;
     --focus: #8ab4f8;
@@ -234,7 +236,7 @@ hr {
   width: 100%;
   min-height: 48px;
   padding: 12px;
-  border: 2px solid var(--border);
+  border: 2px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
@@ -278,7 +280,7 @@ textarea.input {
 }
 
 .button.quiet {
-  border-color: var(--border);
+  border-color: var(--border-strong);
   color: var(--text);
 }
 
@@ -291,7 +293,7 @@ textarea.input {
 .button.small {
   min-height: 40px;
   padding: 4px 12px;
-  border-color: var(--border);
+  border-color: var(--border-strong);
   color: var(--text);
   font-weight: 600;
 }
@@ -646,7 +648,7 @@ details.details > * + * {
 .share-text {
   width: 100%;
   padding: 10px;
-  border: 2px solid var(--border);
+  border: 2px solid var(--border-strong);
   border-radius: 8px;
   background: var(--surface);
   color: var(--text);

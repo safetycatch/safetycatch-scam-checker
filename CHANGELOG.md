@@ -5,6 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-15
+
+Design fixes from the third audit's design review.
+
+### Changed
+
+- **The text box can be seen.** The border of the box where a message is pasted was 1.6:1 against the white card (1.7:1 in dark mode), so low-vision users could hardly tell where to paste. Text boxes, the shared-text box and the quiet and small buttons now use a stronger border colour that reaches 4.6:1 in both themes (WCAG 1.4.11 asks 3:1). Decorative card lines keep the light colour.
+- **"Checking…" shows inside the button** while a check runs, not only in the line below it.
+
+### Checked
+
+- 306 unit tests (a contrast test for the control borders).
+
 ## [0.6.0] - 2026-12-15
 
 ### Fixed

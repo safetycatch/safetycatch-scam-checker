@@ -74,6 +74,15 @@ describe('colour contrast (WCAG AA)', () => {
     });
   }
 
+  test('controls have a visible boundary: strong border on the surface (3:1, WCAG 1.4.11)', () => {
+    assert.ok(contrast(light.get('border-strong') as string, light.get('surface') as string) >= 3);
+    assert.ok(contrast(dark.get('border-strong') as string, dark.get('surface') as string) >= 3);
+    for (const sel of ['.input', '.share-text', '.button.quiet', '.button.small']) {
+      const block = css.slice(css.indexOf(`\n${sel} {`), css.indexOf('}', css.indexOf(`\n${sel} {`)));
+      assert.match(block, /var\(--border-strong\)/, sel);
+    }
+  });
+
   test('the focus ring is clearly visible on the page background (3:1)', () => {
     assert.ok(contrast(light.get('focus') as string, light.get('bg') as string) >= 3);
     assert.ok(contrast(dark.get('focus') as string, dark.get('bg') as string) >= 3);
