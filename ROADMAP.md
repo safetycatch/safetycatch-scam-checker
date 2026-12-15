@@ -1,8 +1,8 @@
 # Roadmap
 
-Version 0.1.0 is built and passes its automated tests on a desktop computer. It has not been deployed and has not been used on a real phone. The order below is the order of work.
+The current version (see CHANGELOG.md) passes its automated tests on a desktop computer and is published as a static site by the deploy workflow. It has not been used on a real phone. The order below is the order of work.
 
-## Next: before anyone uses it (0.1.x)
+## Next: before it is recommended to anyone
 
 1. **Real-phone testing.** Run [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md) on at least one cheap Android phone, one recent Android phone and one iPhone. The open questions: how long the first check takes on a slow phone, how well the bundled decoder reads codes on iPhone, whether the camera preview works under the strict media policy in Safari, and what happens when an app link has no app to open it.
 2. **First deployment** to a static HTTPS host with header support, then the checklist at the end of [docs/DEPLOY.md](docs/DEPLOY.md).

@@ -5,6 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-15
+
+### Fixed
+
+- **"Report it" was out of date for the United Kingdom and unhelpful for Australia.** The UK line now names Report Fraud (reportfraud.police.uk, 0300 123 2040), which replaced Action Fraud on 4 December 2025 (GOV.UK). The Australia line now says to call the bank first, report to ReportCyber and names IDCARE; it pointed only at Scamwatch, which collects reports and does not answer them (Australian Federal Police). The United States line adds forwarding scam texts to 7726 (FTC). Each fact was read on the official page on 2026-12-15. All eight languages.
+- Fewer false alarms through engine 0.1.29: a toll tag named in passing, a bank's own safety advice ("we never ask customers to buy gift cards"), and real government links no longer raise a warning.
+- Documents that had fallen behind: SECURITY.md named 0.1.x as the supported version, ROADMAP.md said nothing was deployed, and the README gave three different test counts and an old engine version.
+
+### Changed
+
+- Built with SafetyCatch engine 0.1.29.
+
 ## [0.5.2] - 2026-12-11
 
 ### Changed

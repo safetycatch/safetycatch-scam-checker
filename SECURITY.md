@@ -20,7 +20,7 @@ If the problem is in the detection rules or in an analyzer, it probably belongs 
 
 | Version | Supported |
 |---|---|
-| 0.1.x | Yes (current) |
+| 0.5.x | Yes (current) |
 
 Only the latest release receives fixes.
 
