@@ -5,6 +5,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-12-15
+
+Built with detection engine 0.1.30: scam texts that carry no link.
+
+### Added
+
+- **Fraud alert that asks for a reply and promises a call.** "Did you attempt $1,249? Reply YES or NO. A fraud specialist will call you" is a warning (medium). A real card alert, which has only the first half, is not.
+- **A fine or toll paid by QR code** is a high warning: "outstanding traffic violation, scan the QR code to pay". A QR code on a menu or a parcel locker is not.
+- **Dial codes that forward your calls** (`*21*number#`, `*401*number`). The warning says what the code does and how to switch it off again (`##002#`, on most networks). High when it comes with a parcel, blocked-account or prize story.
+- **"My phone is broken, send me 400".** A broken, stolen or borrowed phone together with a request for money is a high warning that says to call the person on the number you already have.
+- The new warnings are explained in all eight languages (machine-written, flagged for native review like the rest).
+- 7 new tests (303).
+
+### Limits
+
+- These patterns were written from published alerts and tested on texts written for the tests, not on a collection of real messages. The reply-and-call and broken-phone patterns are English (reply and call also Spanish).
+
 ## [0.5.3] - 2026-12-15
 
 ### Fixed
