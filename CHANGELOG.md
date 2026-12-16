@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-16
+
+### Changed
+
+- Detection engine 0.1.34. What changes in this app: a scam text that puts "don't worry", "don't panic" or "don't tell anyone" before the request for gift cards, a code or crypto, or breaks the sentences with a line break, is no longer quietened; scam texts written in small-capital "font" letters are read like plain letters, so their phrases and look-alike addresses (a small-capital first letter in a bank or shop name) are caught; everyday requests for a gate, door or wifi code, a map pin, a promo code, a code review or an Indian postal PIN code no longer count as a one-time-code request; a gift card given as a present, "safe account" without a money move and Western Union without a send verb are no longer flagged; a lure word in a UPI payee name is caught. On the engine's benchmark (test split, run once): IMC25 real scam texts warned 4,344 -> 4,338 of 12,307, honest Portuguese texts (MOZ) false alarms 10 -> 8 of 887.
+
 ## [0.8.0] - 2026-12-16
 
 ### Added
