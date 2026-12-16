@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-17
+
+### Changed
+
+- Detection engine 0.1.35. What changes in this app: a UPI payment code whose payee name is the lure ("Refund Desk", "KYC Update", "Cashback Team") still gets the high warning, but the reason now names the payee ("The payee is called "Refund Desk", but this code sends money from your account to that payee") instead of calling the name "the payment note". Shop and personal names stay at the low "UPI payment" note. The engine's benchmark counts are unchanged.
+
 ## [0.9.0] - 2026-12-17
 
 ### Added
