@@ -14,7 +14,8 @@ import { type Catalog, dirOf, en, makeTranslator, type MessageKey, pickLocale, t
 import { hasEnoughText } from '../lib/ocr-plan.ts';
 import { severityRank } from '../lib/open-policy.ts';
 import { pickCountry } from '../lib/report-routes.ts';
-import { combineShare, parseLaunch, readStashMeta, type SharedFields } from '../lib/share.ts';
+import { combineShare, parseLaunch, readStashMeta, type SharedFields, type SkipReasons } from '../lib/share.ts';
+import { type Skipped, skippedNote } from '../lib/skipped-note.ts';
 import { SHARE_CACHE, SHARE_META_KEY, shareFileKey } from '../lib/sw-logic.ts';
 import { APP_NAME, VERSION } from '../version.ts';
 import { type Answer, Checker, scriptUrl } from './checker.ts';
@@ -50,7 +51,11 @@ let t: Translator = makeTranslator(en);
 let draft = '';
 let answer: Answer | null = null;
 let redo: Redo | null = null;
-let notice: { route: 'check' | 'scan'; key: MessageKey } | null = null;
+let notice: { route: 'check' | 'scan'; key: MessageKey; extra?: string } | null = null;
+/** Shared files left out of the share being checked now; shown on its result. */
+let shareSkipped: Skipped | null = null;
+/** The same, for the result on screen. */
+let shownSkipped: Skipped | null = null;
 let entries: HistoryEntry[] = settings.history ? loadHistory() : [];
 let dispose: (() => void) | null = null;
 let autoStartCamera = false;
@@ -128,7 +133,7 @@ function render(moveFocus = true): void {
   }
   if (notice && notice.route !== route) notice = null;
   if (route !== 'scan') pendingPicture = null;
-  const note = notice ? t(notice.key) : null;
+  const note = notice ? (notice.extra ? `${t(notice.key)} ${notice.extra}` : t(notice.key)) : null;
   clear(main);
   main.setAttribute('data-route', route);
 
@@ -139,6 +144,7 @@ function render(moveFocus = true): void {
         t,
         count: answer.count,
         fromPicture: readFromPicture,
+        skipped: skippedNote(t, shownSkipped),
         announce,
         onHelp: () => go('help'),
         onAgain: () => {
@@ -245,6 +251,8 @@ function showAnswer(found: Answer, again: Redo | null, fromPicture = false): voi
   answer = found;
   redo = again;
   notice = null;
+  shownSkipped = found.result.source === 'share' ? shareSkipped : null;
+  shareSkipped = null;
   if (settings.history) {
     entries = addEntry(entries, entryFor(found.result, Date.now()));
     saveHistory(entries);
@@ -333,7 +341,7 @@ async function changeLocale(choice: string | null): Promise<void> {
 }
 
 /** Read what the service worker stored for a share, then delete it. */
-async function readStash(): Promise<{ fields: SharedFields; files: Blob[]; skipped: number } | null> {
+async function readStash(): Promise<{ fields: SharedFields; files: Blob[]; skipped: number; why: SkipReasons } | null> {
   if (!('caches' in globalThis)) return null;
   try {
     const base = new URL('./', location.href).href;
@@ -346,7 +354,7 @@ async function readStash(): Promise<{ fields: SharedFields; files: Blob[]; skipp
       const file = await stash.match(new URL(shareFileKey(i), base).href);
       if (file) files.push(await file.blob());
     }
-    return { fields: meta.fields, files, skipped: meta.skipped };
+    return { fields: meta.fields, files, skipped: meta.skipped, why: meta.why };
   } catch {
     return null;
   } finally {
@@ -376,6 +384,7 @@ async function handleLaunch(): Promise<boolean> {
   let fields: SharedFields;
   let files: Blob[] = [];
   let skipped = 0;
+  shareSkipped = null;
   if (launch.kind === 'query') fields = launch.fields;
   else {
     const stash = await readStash();
@@ -386,6 +395,8 @@ async function handleLaunch(): Promise<boolean> {
     fields = stash.fields;
     files = stash.files;
     skipped = stash.skipped;
+    // Checked something, left something out: the result says how many and why.
+    if (skipped > 0) shareSkipped = { count: skipped, why: stash.why };
   }
   const text = combineShare(fields);
   draft = text;
@@ -417,10 +428,16 @@ async function handleLaunch(): Promise<boolean> {
   else if (files.length > 0) {
     // No code: the picture may be a screenshot of a message. Offer to read its text.
     pendingPicture = files[0] ?? null;
-    fail('scan', 'scan.noCodeShared');
+    const extra = skippedNote(t, shareSkipped);
+    shareSkipped = null;
+    notice = { route: 'scan', key: 'scan.noCodeShared', ...(extra ? { extra } : {}) };
+    go('scan');
   }
   // A file that was too big or not a picture was dropped by the service worker: say so instead of "nothing shared".
-  else fail('check', skipped > 0 ? 'check.sharedSkipped' : 'check.sharedEmpty');
+  else {
+    shareSkipped = null;
+    fail('check', skipped > 0 ? 'check.sharedSkipped' : 'check.sharedEmpty');
+  }
   return true;
 }
 

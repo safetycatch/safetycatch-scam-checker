@@ -27,6 +27,8 @@ export interface ResultContext {
   count: number;
   /** The checked text was read from a picture by the app (it may hold reading mistakes). */
   fromPicture: boolean;
+  /** Shared files that were left out of this check, and why ('' when none). */
+  skipped?: string;
   /** Go back to checking or scanning. */
   onAgain: () => void;
   /** Open the guide for after a scam worked. */
@@ -184,6 +186,7 @@ export function renderResult(result: CheckResult, ctx: ResultContext): HTMLEleme
   if (result.source === 'share') checked.append(' · ', t('result.shared'));
   root.append(checked);
   if (ctx.fromPicture) root.append(h('p', { class: 'note', attrs: { 'data-note': 'from-picture' }, text: t('result.fromPicture') }));
+  if (ctx.skipped) root.append(h('p', { class: 'note', attrs: { 'data-note': 'shared-skipped' }, text: ctx.skipped }));
   if (ctx.count > 1) root.append(h('p', { class: 'note', text: t('result.multiCodes', { count: ctx.count }) }));
   if (result.notes.length > 0) root.append(h('ul', { class: 'notes' }, ...result.notes.map((n) => h('li', { class: 'note', attrs: { 'data-note': n.id }, text: n.text }))));
 

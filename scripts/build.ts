@@ -177,6 +177,12 @@ async function main(): Promise<void> {
     target: TARGET,
     logLevel: 'warning',
   });
+  // The shared colour tokens must be bundled into app.css (the page's CSP allows
+  // no other style sheet, and the app makes no network request for them).
+  {
+    const appCss = await readFile(path.join(DIST, 'app.css'), 'utf8');
+    if (/@import/.test(appCss) || !/--sc-bg:\s*#f6f7f8/.test(appCss) || !/--sc-bg:\s*#0f1317/.test(appCss)) throw new Error('app.css does not carry the bundled safetycatch-tokens.css');
+  }
 
   // 3. Icons (drawn by code), manifest, index.html, headers for static hosts.
   await writeFile(path.join(DIST, 'icons', 'icon.svg'), ICON_SVG);

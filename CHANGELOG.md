@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-17
+
+### Added
+
+- **Skipped shared files are named when the rest was checked.** When a share mixes things that were checked (text, a link, a picture) with files that were not, the result now says how many were left out and why, for example "Shared files not checked: 1 (not a picture: 1)." The reasons are counted separately: over 25 MB, not a picture, or beyond the first 4 pictures. A share stored by an older version, or a stored record whose reasons do not add up, says the possible reasons instead of guessing. When no QR code is found in a shared picture, the same sentence is added to the "no code" message. In all 8 languages (the 7 non-English texts are machine translations, like the rest of the interface). New files: `src/lib/skipped-note.ts`; the service worker's stored record gains a `why` field.
+
+### Changed
+
+- **Colours come from the shared SafetyCatch tokens.** `src/app/safetycatch-tokens.css` is a byte-identical copy of the suite's `design/safetycatch-tokens.css`, bundled into `app.css` (no extra request, the CSP is unchanged), and the app's colour names now point at it (`--bg: var(--sc-bg)` and so on), so the app no longer keeps its own light and dark hex values. Nothing looks different: the computed colours of every element and screenshots in light and dark are identical before and after. `src/app/safetycatch-tokens.lock.json` records the copy's SHA-256; a test fails if the copy is edited by hand, and, when the suite sits next to this repository, if it differs from the suite's file. The build fails if `app.css` does not carry the tokens. Update the copy with the suite's `node design/sync-tokens.ts --write`.
+
+### Checked
+
+- 336 unit tests (new `test/skipped-0.9.test.ts`, `test/tokens-copy.test.ts`; `test/contrast.test.ts` now resolves the colours through the tokens file), 95 smoke checks (new: text shared with a text file).
+
 ## [0.8.1] - 2026-12-16
 
 ### Changed

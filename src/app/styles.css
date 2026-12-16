@@ -5,61 +5,39 @@
    no animation that matters. Colours meet WCAG AA in both themes, and a
    verdict is always icon + words + colour, never colour alone. */
 
+@import "./safetycatch-tokens.css";
+
+/* Colours come from the shared SafetyCatch tokens (safetycatch-tokens.css, a
+   byte-identical copy of the suite's design/safetycatch-tokens.css; update it
+   with the suite's design/sync-tokens.ts). Light and dark values both live
+   there, so this app only maps its own names onto them. */
 :root {
-  --bg: #f6f7f8;
-  --surface: #ffffff;
-  --text: #14181c;
-  --muted: #47525d;
-  --border: #c3ccd4;
-  --border-strong: #6b7782;
-  --brand: #0b5d5b;
-  --on-brand: #ffffff;
-  --focus: #0b57d0;
-  --danger: #9b111e;
-  --on-danger: #ffffff;
-  --safe-fg: #0b5f29;
-  --safe-bg: #e3f3e8;
-  --low-fg: #0b4a82;
-  --low-bg: #e2eefb;
-  --medium-fg: #6f4300;
-  --medium-bg: #fdefd3;
-  --high-fg: #992a00;
-  --high-bg: #fde6dc;
-  --critical-fg: #ffffff;
-  --critical-bg: #9b111e;
-  --unknown-fg: #333c45;
-  --unknown-bg: #e6e9ed;
-  --radius: 14px;
+  --bg: var(--sc-bg);
+  --surface: var(--sc-surface);
+  --text: var(--sc-ink);
+  --muted: var(--sc-ink-2);
+  --border: var(--sc-border);
+  --border-strong: var(--sc-border-strong);
+  --brand: var(--sc-brand);
+  --on-brand: var(--sc-on-brand);
+  --focus: var(--sc-focus);
+  --danger: var(--sc-danger);
+  --on-danger: var(--sc-on-danger);
+  --safe-fg: var(--sc-safe-fg);
+  --safe-bg: var(--sc-safe-bg);
+  --low-fg: var(--sc-low-fg);
+  --low-bg: var(--sc-low-bg);
+  --medium-fg: var(--sc-medium-fg);
+  --medium-bg: var(--sc-medium-bg);
+  --high-fg: var(--sc-high-fg);
+  --high-bg: var(--sc-high-bg);
+  --critical-fg: var(--sc-critical-fg);
+  --critical-bg: var(--sc-critical-bg);
+  --unknown-fg: var(--sc-unknown-fg);
+  --unknown-bg: var(--sc-unknown-bg);
+  --radius: var(--sc-radius);
   --tabs: 64px;
   color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1317;
-    --surface: #1a2027;
-    --text: #eef1f4;
-    --muted: #b6c0ca;
-    --border: #3b4651;
-    --border-strong: #7d8a96;
-    --brand: #62cdc7;
-    --on-brand: #04201f;
-    --focus: #8ab4f8;
-    --danger: #ffb4ab;
-    --on-danger: #3b0a0d;
-    --safe-fg: #93dfaa;
-    --safe-bg: #11301c;
-    --low-fg: #a3cdf7;
-    --low-bg: #11273b;
-    --medium-fg: #f6c86f;
-    --medium-bg: #3a2a07;
-    --high-fg: #ffb59e;
-    --high-bg: #41190a;
-    --critical-fg: #ffffff;
-    --critical-bg: #9b111e;
-    --unknown-fg: #cbd3db;
-    --unknown-bg: #29313a;
-  }
 }
 
 *,

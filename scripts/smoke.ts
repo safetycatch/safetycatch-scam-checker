@@ -103,6 +103,8 @@ async function main(): Promise<void> {
     twoCodes: path.join(work, 'two-codes.png'),
     noCode: path.join(work, 'no-code.png'),
     notPicture: path.join(work, 'not-a-picture.png'),
+    // A plain text file: the browser sends it as text/plain, so a share skips it.
+    textFile: path.join(work, 'notes.txt'),
     textShot: path.join(work, 'message-screenshot.png'),
     urduShot: path.join(work, 'message-screenshot-urdu.png'),
     camera: path.join(work, 'camera.y4m'),
@@ -119,6 +121,7 @@ async function main(): Promise<void> {
   writeFileSync(files.twoCodes, png(two));
   writeFileSync(files.noCode, png(blank(400, 300, 180)));
   writeFileSync(files.notPicture, 'this is not a picture');
+  writeFileSync(files.textFile, 'notes, not a picture');
   const cameraFrame = blank(640, 480, 205);
   paste(cameraFrame, renderQr(encodeQr(QR.whatsapp), { scale: 5 }), 150, 60);
   writeFileSync(files.camera, encodeY4m(cameraFrame));
@@ -407,6 +410,9 @@ async function main(): Promise<void> {
     check('the code in the shared picture is a "link a device" code: critical', (await level()) === 'critical' && (await evaluate<boolean>(`${RESULT}.querySelector('.payload').dataset.payload === 'device-link'`)));
     await postShare({ title: '', text: MESSAGES.parcel, url: '' }, files.plainUrl);
     check('a harmless code shared together with a scam text does not hide the scam text', (await waitFor(`${RESULT} && ${RESULT}.dataset.source === 'share'`, 30000)) && (await evaluate<string>(`${RESULT}.dataset.kind`)) === 'message' && (await level()) === 'high');
+    await postShare({ title: '', text: MESSAGES.parcel, url: '' }, files.textFile);
+    const skippedNote = (await waitFor(`${RESULT} && ${RESULT}.dataset.source === 'share'`, 30000)) ? await evaluate<string>(`${RESULT}.querySelector('[data-note="shared-skipped"]')?.textContent ?? ''`) : '';
+    check('text checked and a file skipped: the result says how many files were left out and why', skippedNote.replace(/[⁦-⁩]/g, '') === 'Shared files not checked: 1 (not a picture: 1).', skippedNote);
 
     // ---- 5. Safe QR scanner: from a picture ----------------------------------------------
     await scanFile(files.deviceLink);

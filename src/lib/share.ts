@@ -95,6 +95,18 @@ export interface CollectedShare<F extends SharedFileLike> {
   files: F[];
   /** Files that were not pictures, were too large, or were over the limit. */
   skipped: number;
+  /** Why they were skipped (the counts add up to `skipped`). */
+  why: SkipReasons;
+}
+
+/** Why shared files were not checked. */
+export interface SkipReasons {
+  /** Pictures larger than {@link MAX_SHARE_FILE_BYTES}. */
+  large: number;
+  /** Files that are not pictures, or are empty. */
+  other: number;
+  /** Pictures after the first {@link MAX_SHARE_FILES}. */
+  limit: number;
 }
 
 /**
@@ -104,17 +116,19 @@ export interface CollectedShare<F extends SharedFileLike> {
 export function collectShare<F extends SharedFileLike>(entries: Iterable<[string, string | F]>): CollectedShare<F> {
   const fields: SharedFields = { title: '', text: '', url: '' };
   const files: F[] = [];
-  let skipped = 0;
+  const why: SkipReasons = { large: 0, other: 0, limit: 0 };
   for (const [name, value] of entries) {
     if (typeof value === 'string') {
       if ((name === SHARE_FIELD.title || name === SHARE_FIELD.text || name === SHARE_FIELD.url) && fields[name] === '') fields[name] = cap(value);
       continue;
     }
     const isPicture = typeof value.type === 'string' && value.type.toLowerCase().startsWith('image/');
-    if (isPicture && value.size > 0 && value.size <= MAX_SHARE_FILE_BYTES && files.length < MAX_SHARE_FILES) files.push(value);
-    else skipped++;
+    if (!isPicture || !(value.size > 0)) why.other++;
+    else if (value.size > MAX_SHARE_FILE_BYTES) why.large++;
+    else if (files.length >= MAX_SHARE_FILES) why.limit++;
+    else files.push(value);
   }
-  return { fields, files, skipped };
+  return { fields, files, skipped: why.large + why.other + why.limit, why };
 }
 
 /** What the service worker stores next to the shared pictures. */
@@ -127,11 +141,13 @@ export interface ShareStashMeta {
   files: number;
   /** Number of shared files that were not stored. */
   skipped: number;
+  /** Why they were not stored. All zero in a record written by an older version (reason unknown). */
+  why: SkipReasons;
 }
 
 /** Build the record the service worker stores. */
 export function makeStashMeta(share: CollectedShare<SharedFileLike>, now: number): ShareStashMeta {
-  return { v: 1, at: now, fields: share.fields, files: share.files.length, skipped: share.skipped };
+  return { v: 1, at: now, fields: share.fields, files: share.files.length, skipped: share.skipped, why: { ...share.why } };
 }
 
 /**
@@ -150,5 +166,10 @@ export function readStashMeta(value: unknown, now: number): ShareStashMeta | nul
   const age = now - at;
   if (!Number.isFinite(age) || age < -60_000 || age > SHARE_STASH_MAX_AGE_MS) return null;
   const count = (n: unknown, max: number): number => (typeof n === 'number' && Number.isInteger(n) ? Math.min(Math.max(n, 0), max) : 0);
-  return { v: 1, at, fields: { title: cap(title), text: cap(text), url: cap(url) }, files: count(v['files'], MAX_SHARE_FILES), skipped: count(v['skipped'], 1000) };
+  const skipped = count(v['skipped'], 1000);
+  const w = typeof v['why'] === 'object' && v['why'] !== null ? (v['why'] as Record<string, unknown>) : {};
+  let why: SkipReasons = { large: count(w['large'], 1000), other: count(w['other'], 1000), limit: count(w['limit'], 1000) };
+  // Reasons that do not add up to the count are not trusted: say "reason unknown" instead.
+  if (why.large + why.other + why.limit !== skipped) why = { large: 0, other: 0, limit: 0 };
+  return { v: 1, at, fields: { title: cap(title), text: cap(text), url: cap(url) }, files: count(v['files'], MAX_SHARE_FILES), skipped, why };
 }

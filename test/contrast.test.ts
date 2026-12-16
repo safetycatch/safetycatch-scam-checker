@@ -5,23 +5,8 @@
 // must meet WCAG AA contrast (4.5:1) in the light and in the dark theme.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { describe, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-
-const css = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'app', 'styles.css'), 'utf8');
-
-function tokens(block: string): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const m of block.matchAll(/--([a-z-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out.set(m[1] as string, m[2] as string);
-  return out;
-}
-
-const lightBlock = /:root\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
-const darkBlock = /@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
-const light = tokens(lightBlock);
-const dark = new Map([...light, ...tokens(darkBlock)]);
+import { css, dark, light } from './helpers/theme.ts';
 
 function luminance(hex: string): number {
   const channel = (i: number): number => {
@@ -59,7 +44,8 @@ const PAIRS: readonly (readonly [string, string])[] = [
 describe('colour contrast (WCAG AA)', () => {
   test('both themes define every colour', () => {
     assert.ok(light.size >= 20, `light theme has ${light.size} colours`);
-    assert.ok(tokens(darkBlock).size >= 20, 'the dark theme overrides the colours');
+    const changed = [...light].filter(([k, v]) => dark.get(k) !== v).length;
+    assert.ok(changed >= 20, `the dark theme changes ${changed} colours`);
     for (const [fg, bg] of PAIRS) {
       assert.ok(light.has(fg) && light.has(bg), `${fg}/${bg}`);
     }
