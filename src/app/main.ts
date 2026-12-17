@@ -30,6 +30,7 @@ import { renderHelp } from './views/help.ts';
 import { renderCheck } from './views/check.ts';
 import { renderMore } from './views/more.ts';
 import { renderResult } from './views/result.ts';
+import { isFramed, showFramedNotice } from './frame-guard.ts';
 import { renderScan } from './views/scan.ts';
 
 declare const __ENGINE_VERSION__: string;
@@ -533,11 +534,11 @@ async function boot(): Promise<void> {
   // Never run inside a frame of another page: that page could cover the screen
   // and trick someone into tapping "Open". Hosts that support headers also send
   // frame-ancestors 'none'; this check covers hosts that cannot (GitHub Pages).
-  if (globalThis.top !== globalThis.self) {
+  if (isFramed(globalThis)) {
     const code = pickLocale(browserLanguages(), settings.locale);
     document.documentElement.lang = code;
     document.documentElement.dir = dirOf(code);
-    main.textContent = makeTranslator(await loadCatalog(code))('app.framed');
+    showFramedNotice(main, makeTranslator(await loadCatalog(code))('app.framed'));
     return;
   }
   void registerServiceWorker();

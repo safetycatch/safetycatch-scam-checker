@@ -5,6 +5,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-17
+
+Fixes from the second independent review of round 5.
+
+### Fixed
+
+- **"Was this result wrong?" notes still kept some names and numbers.** The 0.10.2 notes said "the whole name after a greeting or a title"; the review showed that was not true for several cases. Now also removed:
+  - names after a title in any letter case, with or without a dot or a space ("M. Laurent Girard", "Mr.John Smith", "MRS. ANNA BELL", "Sra. de la Cruz"), including French and Portuguese titles (M., Mme, Mlle, Dª) and names with an initial ("Ravi K. Sharma");
+  - the name after an honorific in Hindi, Urdu and Arabic (श्री, श्रीमती, جناب, السيد, السيدة, …), which used to be taken for the name, leaving the surname;
+  - names after sign-offs with a comma ("Thanks, Daniel Okafor", "Atentamente, Ana Torres", "Cordialement, Hélène Moreau") and self-introductions in all 8 languages ("soy", "Je suis", "Meu nome é", "Saya", मेरा नाम, میرا نام, اسمي);
+  - digit groups split by the Arabic comma, thousands or decimal sign, middle dots, bullets, bars, colons, tildes or a minus sign (so a time such as 10:30 is also masked);
+  - codes of letters and digits with 4 or more digits ("AB12-CD34-EF56", "ABC12DEF34"), `@name` handles, and addresses that start with the street word ("Rua das Flores, 120", "Jl. Sudirman No. 5").
+- Still not found, and still said in the preview: lower-case names, names with no greeting, sign-off or title before them, and addresses such as "17 Kingsway". The cleaning is best effort; the person reads and can edit the whole text before sharing.
+
+### Tests
+
+- `test/journal-0.10.4.test.ts`: every case the review listed, new cases in all 8 languages, and ordinary text that must stay readable ("Best Buy gift card", "Dear customer").
+- `test/frame-guard-0.10.4.test.ts`: the "do not run inside another page" check is now a small module (`src/app/frame-guard.ts`) tested with stub windows, instead of only on the published copy.
+
 ## [0.10.3] - 2026-12-17
 
 ### Changed

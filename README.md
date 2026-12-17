@@ -13,7 +13,7 @@ SafetyCatch Mobile is the phone companion of the [SafetyCatch](https://github.co
 
 **Try it: https://safetycatch.github.io/safetycatch-scam-checker/** (open it on your phone; on Android choose **Install** to get SafetyCatch in the Share menu).
 
-**Status: 0.10.3, a test version.** 356 unit tests and 102 real-browser smoke checks pass on the local build (headless Chrome on a desktop). It has **not** been tested on a real phone yet, and the translations are machine translations that still need native speakers. See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
+**Status: 0.10.4, a test version.** 361 unit tests and 102 real-browser smoke checks pass on the local build (headless Chrome on a desktop). It has **not** been tested on a real phone yet, and the translations are machine translations that still need native speakers. See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
 ## Who it is for
 
