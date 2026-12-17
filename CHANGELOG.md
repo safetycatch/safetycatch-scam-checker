@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-17
+
+### Changed
+
+- Detection engine 0.1.37 (`engine.lock.json` pins commit `a471234`; deploys check out exactly that commit). What changes in this app: in a pasted message, every link (up to 200, was 40) is now checked for device-code sign-ins and consent links, not only the first five, so a Microsoft device-login link after five other links gets its warning; a message with more than 200 links says the check is incomplete instead of showing "safe". The engine's page, download and command changes do not affect this app.
+
 ## [0.10.2] - 2026-12-17
 
 Fixes from the independent review of round 5.
