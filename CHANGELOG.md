@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-17
+
+### Changed
+
+- Built with detection engine 0.1.38 (`engine.lock.json` pins its commit; 0.10.4 used 0.1.37). What changes for checked messages: every link in a message gets the full check (up to 200), and a message with more than 200 links gets a medium warning, "Too many links to check"; more pages that anyone can write on a brand host count as user content (Google AMP and Maps contributions, Colab notebooks, LinkedIn profiles and company pages, X/Twitter profiles, YouTube posts and channels); a download link is "official" only from the maker's own site or project path, never from a host anyone can publish on; a pasted command counts as an official installer only when every host it fetches from is a listed installer address. Checked with the unit tests (361 pass), the type check, knip, the build and the 102 real-browser smoke checks on the local build.
+
 ## [0.10.4] - 2026-12-17
 
 Fixes from the second independent review of round 5.

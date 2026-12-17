@@ -13,7 +13,7 @@ SafetyCatch Mobile is the phone companion of the [SafetyCatch](https://github.co
 
 **Try it: https://safetycatch.github.io/safetycatch-scam-checker/** (open it on your phone; on Android choose **Install** to get SafetyCatch in the Share menu).
 
-**Status: 0.10.4, a test version.** 361 unit tests and 102 real-browser smoke checks pass on the local build (headless Chrome on a desktop). It has **not** been tested on a real phone yet, and the translations are machine translations that still need native speakers. See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
+**Status: 0.10.5, a test version.** 361 unit tests and 102 real-browser smoke checks pass on the local build (headless Chrome on a desktop). It has **not** been tested on a real phone yet, and the translations are machine translations that still need native speakers. See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
 ## Who it is for
 
@@ -156,7 +156,7 @@ Runtime (bundled into `dist/`):
 
 | Package | Version | Licence | Why |
 |---|---|---|---|
-| [safetycatch-engine](https://github.com/safetycatch/safetycatch-engine) | 0.1.37 (`link:../safetycatch-engine`, pinned in `engine.lock.json`) | Apache-2.0, rules CC-BY-4.0 | All detection. Brings `tldts` 7.6.4 (MIT) with the Public Suffix List (MPL-2.0). |
+| [safetycatch-engine](https://github.com/safetycatch/safetycatch-engine) | 0.1.38 (`link:../safetycatch-engine`, pinned in `engine.lock.json`) | Apache-2.0, rules CC-BY-4.0 | All detection. Brings `tldts` 7.6.4 (MIT) with the Public Suffix List (MPL-2.0). |
 | [libphonenumber-js](https://gitlab.com/catamphetamine/libphonenumber-js) | 1.13.18 (exact) | MIT; number data from Google's libphonenumber, Apache-2.0 | Country and kind of a phone number, with the full ("max") number data. No dependencies. 56.6 kB gzip, loaded only when a text holds a number. Last release 2026-12-03. |
 | [qr](https://github.com/paulmillr/qr) | 0.7.2 (exact) | MIT OR Apache-2.0 | QR decoder for browsers without a built-in one (iPhone, Firefox). Pure JavaScript, no dependencies, 17 kB gzip, last release 2026-09-28. Compared with four alternatives in [docs/QR_DECODER.md](docs/QR_DECODER.md). Only its decoder is shipped. |
 
