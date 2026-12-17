@@ -9,10 +9,11 @@
 // loaded only when that language is used.
 
 import type { CheckSource } from '../lib/check.ts';
+import { pickSharedAnswer } from '../lib/shared-answer.ts';
 import { addEntry, entryFor, type HistoryEntry } from '../lib/history.ts';
 import { type Catalog, dirOf, en, makeTranslator, type MessageKey, pickLocale, type Translator } from '../lib/i18n/index.ts';
 import { hasEnoughText } from '../lib/ocr-plan.ts';
-import { severityRank } from '../lib/open-policy.ts';
+
 import { pickCountry } from '../lib/report-routes.ts';
 import { combineShare, parseLaunch, readStashMeta, type SharedFields, type SkipReasons } from '../lib/share.ts';
 import { type Skipped, skippedNote } from '../lib/skipped-note.ts';
@@ -21,7 +22,8 @@ import { APP_NAME, VERSION } from '../version.ts';
 import { type Answer, Checker, scriptUrl } from './checker.ts';
 import { clear, h, svgIcon } from './dom.ts';
 import { loadCatalog } from './locales.ts';
-import { clearHistory, loadHistory, loadSettings, saveHistory, saveSettings } from './storage.ts';
+import { clearHistory, clearJournal, loadHistory, loadJournal, loadSettings, saveHistory, saveJournal, saveSettings } from './storage.ts';
+import { addJournalEntry, type JournalEntry, type JournalSays } from '../lib/journal.ts';
 import { renderCall } from './views/call.ts';
 import { renderCode } from './views/code.ts';
 import { renderHelp } from './views/help.ts';
@@ -57,6 +59,26 @@ let shareSkipped: Skipped | null = null;
 /** The same, for the result on screen. */
 let shownSkipped: Skipped | null = null;
 let entries: HistoryEntry[] = settings.history ? loadHistory() : [];
+let journal: JournalEntry[] = loadJournal();
+/** The text sent with a shared picture could not be checked (APP-F5). */
+let shownTextUnchecked = false;
+
+/**
+ * Keep one redacted note that the shown result seemed wrong. The text is
+ * redacted in the worker (where the engine's secret scanner runs) BEFORE it is
+ * stored; if that fails, nothing is stored.
+ */
+async function saveWrong(says: JournalSays): Promise<boolean> {
+  const result = answer?.result;
+  if (!result) return false;
+  try {
+    const text = await checker.redact(result.input);
+    journal = addJournalEntry(journal, { at: Date.now(), kind: result.kind, shown: result.display, says, text, app: VERSION });
+    return saveJournal(journal);
+  } catch {
+    return false;
+  }
+}
 let dispose: (() => void) | null = null;
 let autoStartCamera = false;
 /** A shared picture without a QR code, waiting on the scan screen to have its text read. */
@@ -144,7 +166,8 @@ function render(moveFocus = true): void {
         t,
         count: answer.count,
         fromPicture: readFromPicture,
-        skipped: skippedNote(t, shownSkipped),
+        skipped: [skippedNote(t, shownSkipped), shownTextUnchecked ? t('share.textUnchecked') : ''].filter((x) => x !== '').join(' '),
+        onWrong: saveWrong,
         announce,
         onHelp: () => go('help'),
         onAgain: () => {
@@ -203,6 +226,14 @@ function render(moveFocus = true): void {
           render(false);
           announce(t('more.historyCleared'));
         },
+        journal,
+        onJournalClear: () => {
+          journal = [];
+          clearJournal();
+          render(false);
+          announce(t('journal.cleared'));
+        },
+        announce,
         canInstall: installPrompt !== null,
         onInstall: () => {
           const prompt = installPrompt;
@@ -245,13 +276,14 @@ function render(moveFocus = true): void {
 }
 
 /** Show a result, remember it in the history if that is switched on, and announce it. */
-function showAnswer(found: Answer, again: Redo | null, fromPicture = false): void {
+function showAnswer(found: Answer, again: Redo | null, fromPicture = false, textUnchecked = false): void {
   if (!found.result) return;
   readFromPicture = fromPicture;
   answer = found;
   redo = again;
   notice = null;
   shownSkipped = found.result.source === 'share' ? shareSkipped : null;
+  shownTextUnchecked = textUnchecked;
   shareSkipped = null;
   if (settings.history) {
     entries = addEntry(entries, entryFor(found.result, Date.now()));
@@ -420,10 +452,12 @@ async function handleLaunch(): Promise<boolean> {
   if (code?.result) {
     // A picture AND text were shared: show whichever is more worrying, so that
     // a harmless code cannot hide a scam text (or the other way round).
-    let words: Answer | null = null;
-    if (text.trim() !== '') words = await checker.checkText(text, 'share').catch(() => null);
-    if (words?.result && severityRank(words.result.display) > severityRank(code.result.display)) showAnswer(words, { kind: 'text', input: text, source: 'share' });
-    else showAnswer(code, { kind: 'codes', inputs: [code.result.input], source: 'share' });
+    let words: Answer | 'failed' | null = null;
+    if (text.trim() !== '') words = await checker.checkText(text, 'share').catch(() => 'failed' as const);
+    const pick = pickSharedAnswer(code.result, words === 'failed' ? 'failed' : (words?.result ?? null));
+    if (pick.show === 'text' && words !== 'failed' && words?.result) showAnswer(words, { kind: 'text', input: text, source: 'share' });
+    // A text check that failed must not leave a calm code result looking complete (APP-F5).
+    else showAnswer({ ...code, result: pick.result }, { kind: 'codes', inputs: [code.result.input], source: 'share' }, false, pick.textUnchecked);
   } else if (text.trim() !== '') await runText(text, 'share');
   else if (files.length > 0) {
     // No code: the picture may be a screenshot of a message. Offer to read its text.
@@ -525,7 +559,7 @@ async function boot(): Promise<void> {
   }
   // Prepare the engine in the background while the person is still reading the
   // screen, but only after the first screen has been painted: the engine is
-  // about 170 kB (compressed) of script, several times the page itself, and on
+  // about 340 kB (compressed) of script, several times the page itself, and on
   // a cheap phone loading it competes with drawing the first screen. After a
   // share the engine is already starting for the shared item, and this is
   // queued behind that check, so the shared item is never kept waiting.

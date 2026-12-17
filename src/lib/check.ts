@@ -263,13 +263,14 @@ function numberParts(infos: readonly PhoneInfo[], o: CheckOptions, alone: boolea
 }
 
 /** Put the phone-number advice into the advice list when a number raised a reason. */
-function withNumberAdvice(advice: readonly string[], numberReasons: readonly Reason[], o: CheckOptions): string[] {
+export function withNumberAdvice(advice: readonly string[], numberReasons: readonly Reason[], o: CheckOptions): string[] {
   if (numberReasons.length === 0) return [...advice];
   const line = o.t('advice.number');
   const fallback = o.t('advice.fallback');
   const out = advice.filter((a) => a !== fallback && a !== line);
-  out.push(line);
-  return out.slice(-MAX_ADVICE);
+  // Advice is ordered most severe first: keep the first lines and put the
+  // phone advice last, so the cap never drops the most important line (APP-F2).
+  return [...out.slice(0, MAX_ADVICE - 1), line];
 }
 
 /** The number in a tel:, sms: or similar link, without the scheme and anything after it. */

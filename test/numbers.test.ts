@@ -153,13 +153,14 @@ describe('phone numbers in messages and QR codes', () => {
     assert.ok(ids(r).includes('app.number.abroad'));
   });
 
-  test('the shared text names the number; history keeps it as the label', () => {
+  test('the shared text names the number; history does not keep the number (APP-F6)', () => {
     const r = checkText('+44 909 879 0000', GB);
     assert.ok(r);
     assert.match(buildShareText(r, t), /Phone numbers: \+44 909 879 0000/);
     const entry = entryFor(r, 0);
     assert.equal(entry.kind, 'number');
-    assert.equal(entry.label, '+44 909 879 0000');
+    assert.equal(entry.label, '');
+    assert.doesNotMatch(JSON.stringify(entry), /909/);
   });
 });
 

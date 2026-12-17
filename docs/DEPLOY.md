@@ -37,9 +37,9 @@ After each deploy, run the smoke test against the published copy:
 SMOKE_URL=https://safetycatch.github.io/safetycatch-scam-checker/ pnpm run smoke
 ```
 
-It runs the same 81 checks as the local run; where the local run shuts its server down, it switches the browser to offline mode. The first run on 4 December 2026 passed 81 of 81.
+It runs the same checks as the local run; where the local run shuts its server down, it switches the browser to offline mode. The result of the latest run is in [CHANGELOG.md](../CHANGELOG.md).
 
-The workflow checks out this repository and the engine next to each other, builds the engine, runs `pnpm audit --prod` and `pnpm run check`, and publishes `dist/`. Every action is pinned to a commit. If the engine repository is private, give the workflow a token that can read it.
+The workflow checks out this repository and the engine next to each other. The engine is checked out at the commit named in [`engine.lock.json`](../engine.lock.json) (`{ "version", "commit" }`), and the workflow stops if the engine at that commit is not the version named there, so a deploy always uses the engine this release was tested with. Update the lock file together with the engine version in a release. It then builds the engine, runs `pnpm audit --prod` and `pnpm run check`, and publishes `dist/`. Every action is pinned to a commit. If the engine repository is private, give the workflow a token that can read it.
 
 The app will be at `https://<owner>.github.io/<repository>/`. A project site lives in a sub-folder; that is fine because all addresses are relative.
 
@@ -49,6 +49,8 @@ The app will be at `https://<owner>.github.io/<repository>/`. A project site liv
 - `frame-ancestors` and `Permissions-Policy` only exist as headers. Without them the app protects itself from being framed with a script check, and the camera permission keeps its normal browser default (allowed for the page itself, asked for every time).
 - The `Referrer-Policy` is also set with a `<meta>` tag.
 - The optional text reader (`ocr/`, about 17 MB of files of which a visitor downloads 7 to 9 MB, and only on request) is served like any other file. Its worker needs WebAssembly: on a host with headers the header policy allows it for that worker; on GitHub Pages the worker file has no policy of its own. This was tested with the local server (headers) in Chrome only.
+- **The background worker (`checker.js`) has no policy of its own on GitHub Pages either** (APP-F9). The page's `<meta>` policy does not cover workers. The worker deletes its network functions before the engine loads, but it cannot delete `import()`, so if a flaw ever let crafted input run code inside the worker, that code could load a script from another site. With the headers from `dist/_headers` the worker may load scripts and connect only to the app's own origin. **If you host it yourself, prefer a host that sends these headers.**
+- **Shared origin.** Every project site of one GitHub account or organisation shares the origin `https://<owner>.github.io`, so the published app shares storage with the organisation's other apps. See "The shared web address" in [THREAT_MODEL.md](../THREAT_MODEL.md). A custom domain per app removes this.
 
 ## Hosts with header support (recommended)
 

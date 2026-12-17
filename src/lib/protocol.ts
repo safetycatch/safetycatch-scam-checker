@@ -8,9 +8,10 @@
 //
 // The handler is a plain function so it can be tested in Node without a worker.
 
-import { analyzeMessage, analyzeQrPayload, analyzeUrl } from 'safetycatch-engine';
+import { analyzeMessage, analyzeQrPayload, analyzeUrl, scanSecrets } from 'safetycatch-engine';
 import { checkQr, type CheckResult, type CheckSource, checkText } from './check.ts';
 import { type Catalog, en, makeTranslator, type Translator } from './i18n/index.ts';
+import { redactForReport } from './journal.ts';
 import type { PhoneModule } from './number-view.ts';
 import { severityRank } from './open-policy.ts';
 import { MAX_CODES } from './still-plan.ts';
@@ -59,7 +60,9 @@ export type WorkerRequest =
   /** Look for a QR code in one camera frame (fast) and check it. */
   | { id: number; type: 'frame'; width: number; height: number; pixels: ArrayBuffer; source: CheckSource }
   /** Look for QR codes in a still picture (thorough) and check them. */
-  | { id: number; type: 'still'; width: number; height: number; pixels: ArrayBuffer; source: CheckSource };
+  | { id: number; type: 'still'; width: number; height: number; pixels: ArrayBuffer; source: CheckSource }
+  /** Redact a text for the "Was this result wrong?" journal (secrets, numbers, link paths, e-mail addresses, names). */
+  | { id: number; type: 'redact'; input: string };
 
 /** The worker's answer. */
 export type WorkerResponse =
@@ -70,6 +73,8 @@ export type WorkerResponse =
       result: CheckResult | null;
       /** Number of QR codes found (0 for text). When above 1, `result` is the riskiest one. */
       count: number;
+      /** The redacted text, for a `redact` request only. */
+      text?: string;
     }
   | { id: number; ok: false };
 
@@ -145,6 +150,8 @@ export async function handleRequest(req: WorkerRequest, state: WorkerState): Pro
         const codes = await decodeStillPixels({ width: req.width, height: req.height, data: new Uint8ClampedArray(req.pixels) });
         return { id: req.id, ok: true, ...(await checkCodes(codes, req.source, state)) };
       }
+      case 'redact':
+        return { id: req.id, ok: true, result: null, count: 0, text: redactForReport(String(req.input), (text) => scanSecrets(text)) };
       default:
         return { id: (req as { id: number }).id, ok: false };
     }

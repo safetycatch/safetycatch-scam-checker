@@ -21,14 +21,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # The engine is used from a sibling folder, so both repositories are
-      # checked out side by side. Pin `ref` to the engine release you reviewed.
+      # checked out side by side. The engine is checked out at the commit named
+      # in engine.lock.json (the one this release was tested with), never at
+      # whatever its main branch holds.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: safetycatch-scam-checker
           persist-credentials: false
+      - name: Read the pinned engine commit
+        id: engine
+        working-directory: safetycatch-scam-checker
+        run: |
+          commit="$(jq -r .commit engine.lock.json)"
+          if ! printf '%s' "$commit" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "engine.lock.json has no valid commit" >&2
+            exit 1
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/safetycatch-engine
+          ref: ${{ steps.engine.outputs.commit }}
           path: safetycatch-engine
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -42,6 +55,14 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm run build
+      - name: The engine must be the version named in engine.lock.json
+        run: |
+          want="$(jq -r .version safetycatch-scam-checker/engine.lock.json)"
+          got="$(jq -r .version safetycatch-engine/package.json)"
+          if [ "$want" != "$got" ]; then
+            echo "engine.lock.json names $want but the pinned commit is engine $got" >&2
+            exit 1
+          fi
       - name: Check and build the app
         working-directory: safetycatch-scam-checker
         run: |

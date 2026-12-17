@@ -11,7 +11,7 @@ You need Node.js 22.18 or newer and the engine in the sibling folder (`../safety
 ```bash
 cd ../safetycatch-engine && pnpm install --frozen-lockfile && pnpm run build
 cd ../safetycatch-scam-checker && pnpm install --frozen-lockfile
-pnpm run check      # typecheck, tests, build: must pass before you open a pull request
+pnpm run check      # typecheck, tests, docs check, build: must pass before you open a pull request
 pnpm run smoke      # real-browser test (Chrome or Edge); run it when you touch src/app/ or scripts/
 pnpm run serve      # try it at http://localhost:8080/
 pnpm run knip       # unused files, exports and dependencies (Knip via pnpm dlx; CI runs it on Linux)

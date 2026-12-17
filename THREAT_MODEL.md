@@ -53,7 +53,17 @@ SafetyCatch Mobile is a web app that reads hostile content (scam messages, links
 **Local data**
 
 - Settings hold only the language, the history switch and the chosen country (a two-letter code); nothing about what was checked.
-- The history is off by default, stores no message, no full link and no code content, is capped at 50 entries, and is validated again when read. It is not encrypted: anyone who can open the browser profile can read it. That is why it holds so little.
+- The history is off by default, stores no message, no full link, no phone number and no code content, is capped at 50 entries, and is validated again when read. It is not encrypted: anyone who can open the browser profile can read it. That is why it holds so little.
+- The "Was this result wrong?" notes (0.10.0) are written only when the person presses one of the two buttons under a result. Before anything is stored, the text is cleaned in the background worker (`redactForReport` in `src/lib/journal.ts`): secrets the engine's scanner finds are replaced (if the scanner fails, the text is dropped and only `[REDACTED:unscanned]` is kept), links are cut to scheme and host, e-mail addresses become `[e-mail]`, every run of 4 or more digits (any script, with spaces, dots or dashes between them) becomes `[number]`, and a name after a greeting becomes `[name]`. Name removal is best effort; the export is therefore shown in full before it can be copied or shared, and nothing is ever sent by the app (the module has no network code, and a test checks that). Capped at 50 notes and 50 kB, validated again when read, deleted with one button. Notes never feed back into the checks.
+
+**The shared web address (safetycatch.github.io)**
+
+The published copies of this app, SafetyCatch Photo and the project website all live on the same origin, `https://safetycatch.github.io`. Browsers separate storage by origin, not by folder, so these apps share Cache Storage and `localStorage`, and a script running on one of them can read and change the others' storage.
+
+- Every cache name starts with `safetycatch-scam-checker-` and every storage key with `safetycatch-scam-checker.`; the service worker deletes only caches with its own prefix.
+- The service worker does not trust what it finds in Cache Storage. The build records the SHA-256 of every file it may store (`__AG_HASHES__` in `sw.js`); a stored copy is served only if its hash matches, otherwise it is deleted and fetched again, and a download is stored only if its hash matches. A page on the same origin therefore cannot plant changed app code in the cache.
+- Storage is read as untrusted input: settings, history, notes and the share stash are parsed and validated, so a planted value cannot become markup or code.
+- **Residual risk:** another app on the same origin (or a flaw in one) can still read or delete the history, the notes, the settings and a share that waits in the stash for its ten minutes, and could add misleading history entries. Real isolation needs a separate origin per app, which means a custom domain per app. That is an owner decision and is not made yet; until then the history and notes are kept small and off by default for this reason too. Self-hosting on your own domain removes this risk.
 
 **Supply chain**
 
@@ -70,6 +80,7 @@ SafetyCatch Mobile is a web app that reads hostile content (scam messages, links
 - **Other barcode types** are not read.
 - **Text read from a picture can be wrong**, and a scammer can make a picture that is read wrongly on purpose (odd fonts, low contrast). A misread message can pass without a warning. The app shows the text it read.
 - **A flaw in the text reader.** Tesseract and Leptonica are large C++ programs. A crafted picture that breaks them is contained by WebAssembly and by the worker having no network or storage, but it could make the reader return any text. The header policy allows WebAssembly (`'wasm-unsafe-eval'`) for that worker; the page's own policy does not.
+- **No policy for the worker files on GitHub Pages.** Pages cannot send headers, so `checker.js` and the text reader's worker run without a Content Security Policy of their own there (the page's `<meta>` policy does not apply to workers). The worker removes its own network functions before the engine is loaded, but that lockdown cannot remove `import()`, so a flaw that ran code in the worker could still load a script from elsewhere. On a host that sends the headers from `dist/_headers` the worker may load scripts and connect only to the app's own origin (`script-src 'self'`, `connect-src 'self'`); prefer such a host. See [docs/DEPLOY.md](docs/DEPLOY.md).
 - **Worker policy differs by browser.** The design relies on a worker following the policy of its own file. A browser that applies the page's policy to the worker instead will refuse the reader (the app then says it cannot read pictures); it does not make the page weaker.
 - **The browser's own decoder.** On Android the QR code is decoded by the browser (`BarcodeDetector`), which this project does not control.
 - **Denial of service by huge or odd input** is limited by size caps, time limits in the decoder and a 45-second timeout for the worker, but a crafted picture or text could still make one check slow.

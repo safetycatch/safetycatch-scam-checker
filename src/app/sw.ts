@@ -13,11 +13,13 @@
 
 import { collectShare, makeStashMeta, SHARE_FLAG } from '../lib/share.ts';
 import { OCR_CORE, ocrDataPath, ocrStoreLangs, OCR_WORKER } from '../lib/ocr-plan.ts';
-import { cacheName, classifyRequest, freshRequests, isOcrAsset, ocrCacheName, SHARE_CACHE, SHARE_META_KEY, shareFileKey, staleCaches } from '../lib/sw-logic.ts';
+import { cacheName, classifyRequest, expectedHash, freshRequests, isOcrAsset, ocrCacheName, SHARE_CACHE, SHARE_META_KEY, shareFileKey, staleCaches, storedCopyMatches } from '../lib/sw-logic.ts';
 
 declare const self: ServiceWorkerGlobalScope;
 declare const __AG_VERSION__: string;
 declare const __AG_FILES__: string[];
+/** Path relative to the scope -> SHA-256 (hex) of every file this build stores, text reader included. */
+declare const __AG_HASHES__: Record<string, string>;
 
 const CACHE = cacheName(__AG_VERSION__);
 const SCOPE = self.registration.scope;
@@ -48,9 +50,10 @@ async function storeReader(langs: readonly string[]): Promise<boolean> {
     const cache = await caches.open(ocrCacheName());
     for (const file of [OCR_WORKER, OCR_CORE, ...langs.map(ocrDataPath)]) {
       const url = new URL(file, SCOPE).href;
-      if (await cache.match(url)) continue;
+      if (await verifiedHit(cache, url, url)) continue;
       const response = await fetch(url, { cache: 'reload' });
       if (!response.ok || response.type !== 'basic') return false;
+      if (!(await storedCopyMatches(await response.clone().arrayBuffer(), expectedHash(url, SCOPE, __AG_HASHES__), sha256))) return false;
       await cache.put(url, response);
     }
     return true;
@@ -89,22 +92,42 @@ async function receiveShare(request: Request): Promise<Response> {
   return Response.redirect(new URL(`./?${SHARE_FLAG}=${flag}`, SCOPE).href, 303);
 }
 
+const sha256 = (data: ArrayBuffer): Promise<ArrayBuffer> => crypto.subtle.digest('SHA-256', data);
+
+/**
+ * A stored copy, but only if it still has the hash this build recorded. The
+ * origin is shared with other SafetyCatch pages (see THREAT_MODEL.md), so a
+ * copy that was changed is thrown away and the file is downloaded again.
+ */
+async function verifiedHit(cache: Cache, url: string, match: Request | string): Promise<Response | undefined> {
+  const hit = await cache.match(match, { ignoreSearch: true });
+  if (!hit) return undefined;
+  if (await storedCopyMatches(await hit.clone().arrayBuffer(), expectedHash(url, SCOPE, __AG_HASHES__), sha256)) return hit;
+  await cache.delete(match, { ignoreSearch: true });
+  return undefined;
+}
+
+/** Download a file and store it only when it matches this build's hash (a newer release on the server is served but not stored). */
+async function fetchAndStore(cache: Cache, request: Request | string, url: string): Promise<Response> {
+  const response = await fetch(request, { cache: 'reload' });
+  if (response.ok && response.type === 'basic' && (await storedCopyMatches(await response.clone().arrayBuffer(), expectedHash(url, SCOPE, __AG_HASHES__), sha256))) {
+    await cache.put(request, response.clone());
+  }
+  return response;
+}
+
 async function appShell(): Promise<Response> {
   const cache = await caches.open(CACHE);
   // The address may carry shared text in its query (`?text=...`). The page is
   // always answered from the stored copy; if that is somehow missing, only the
   // bare index.html is requested, never the address with its query.
-  return (await cache.match(INDEX)) ?? fetch(INDEX);
+  return (await verifiedHit(cache, INDEX, INDEX)) ?? fetchAndStore(cache, INDEX, INDEX);
 }
 
 async function cacheFirst(request: Request): Promise<Response> {
   // The text reader's files have their own store, which is kept across updates.
   const cache = await caches.open(isOcrAsset(request.url, SCOPE) ? ocrCacheName() : CACHE);
-  const hit = await cache.match(request, { ignoreSearch: true });
-  if (hit) return hit;
-  const response = await fetch(request);
-  if (response.ok && response.type === 'basic') await cache.put(request, response.clone());
-  return response;
+  return (await verifiedHit(cache, request.url, request)) ?? fetchAndStore(cache, request, request.url);
 }
 
 self.addEventListener('fetch', (event) => {

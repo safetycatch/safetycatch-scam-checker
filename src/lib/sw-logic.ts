@@ -98,3 +98,43 @@ export function staleCaches(keys: readonly string[], current: string): string[] 
 export function freshRequests(files: readonly string[]): Request[] {
   return files.map((file) => new Request(file, { cache: 'reload' }));
 }
+
+/**
+ * The app shares its web origin (safetycatch.github.io) with the photo app and
+ * the website, and Cache Storage belongs to the origin, not to the app. Script
+ * on another page of that origin could therefore overwrite a stored file. The
+ * build records the SHA-256 of every file the service worker stores, and a
+ * stored copy is served only when it still has that hash.
+ * @param url      request address
+ * @param scopeUrl the service worker's scope
+ * @param table    path relative to the scope (no leading "./") -> lower-case hex SHA-256
+ * @returns the expected hash, or null when the file is not one the build made
+ */
+export function expectedHash(url: string, scopeUrl: string, table: Readonly<Record<string, string>>): string | null {
+  try {
+    const u = new URL(url);
+    const scope = new URL(scopeUrl);
+    if (u.origin !== scope.origin) return null;
+    const base = scope.pathname.endsWith('/') ? scope.pathname : `${scope.pathname}/`;
+    if (!u.pathname.startsWith(base)) return null;
+    let rel = decodeURIComponent(u.pathname.slice(base.length));
+    if (rel === '') rel = 'index.html';
+    return Object.hasOwn(table, rel) ? (table[rel] as string) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Lower-case hex of a digest. */
+export function toHex(digest: ArrayBuffer): string {
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Is a stored copy safe to serve? Files the build did not make (the share
+ * stash) are not judged here; a file with a known hash must match it.
+ */
+export async function storedCopyMatches(body: ArrayBuffer, expected: string | null, digest: (data: ArrayBuffer) => Promise<ArrayBuffer>): Promise<boolean> {
+  if (expected === null) return true;
+  return toHex(await digest(body)) === expected;
+}

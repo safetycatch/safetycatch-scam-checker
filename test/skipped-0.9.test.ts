@@ -72,7 +72,7 @@ test('the result screen shows the note for a share and only for a share', () => 
   const main = read('../src/app/main.ts');
   assert.match(main, /shownSkipped = found\.result\.source === 'share' \? shareSkipped : null;/);
   assert.match(main, /if \(skipped > 0\) shareSkipped = \{ count: skipped, why: stash\.why \};/);
-  assert.match(main, /skipped: skippedNote\(t, shownSkipped\)/);
+  assert.match(main, /skipped: \[skippedNote\(t, shownSkipped\), shownTextUnchecked \? t\('share\.textUnchecked'\) : ''\]/);
   const view = read('../src/app/views/result.ts');
   assert.match(view, /'data-note': 'shared-skipped'/);
 });

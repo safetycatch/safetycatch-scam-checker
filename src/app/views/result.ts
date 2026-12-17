@@ -16,7 +16,9 @@ import type { DisplayLevel, OpenAction } from '../../lib/open-policy.ts';
 import type { Fact } from '../../lib/qr-view.ts';
 import { buildShareText, isWarning } from '../../lib/share-result.ts';
 import { button, type Child, h, svgIcon } from '../dom.ts';
+import { copyText } from '../clipboard.ts';
 import { requestOpen } from '../open-dialog.ts';
+import type { JournalSays } from '../../lib/journal.ts';
 
 /** How many reasons are shown before "Details". */
 const TOP_REASONS = 3;
@@ -35,6 +37,39 @@ export interface ResultContext {
   onHelp: () => void;
   /** Say something to screen-reader users and show it briefly. */
   announce: (text: string) => void;
+  /** Keep a private, redacted note that this result seemed wrong. Resolves false when nothing could be saved. */
+  onWrong?: (says: JournalSays) => Promise<boolean>;
+}
+
+/**
+ * "Was this result wrong?": a quiet, closed section. Each press of a button is
+ * the person's own choice to keep one note; nothing is kept otherwise, and
+ * nothing is sent anywhere.
+ */
+function wrongCard(ctx: ResultContext): HTMLElement | null {
+  const { t, onWrong } = ctx;
+  if (!onWrong) return null;
+  const status = h('p', { class: 'hint', id: 'wrong-status', attrs: { role: 'status' } });
+  const save = (says: JournalSays): void => {
+    for (const b of buttons) b.disabled = true;
+    void onWrong(says).then((ok) => {
+      status.textContent = t(ok ? 'journal.saved' : 'journal.notSaved');
+      if (!ok) for (const b of buttons) b.disabled = false;
+    });
+  };
+  const buttons = [
+    button(t('journal.scam'), 'secondary', () => save('scam'), undefined, { id: 'wrong-scam' }),
+    button(t('journal.notScam'), 'secondary', () => save('not-scam'), undefined, { id: 'wrong-not-scam' }),
+  ] as HTMLButtonElement[];
+  return h(
+    'details',
+    { class: 'details wrong', attrs: { id: 'wrong' } },
+    h('summary', { text: t('journal.ask') }),
+    h('p', { text: t('journal.intro') }),
+    h('p', { class: 'label', text: t('journal.itIs') }),
+    h('div', { class: 'actions' }, ...buttons),
+    status,
+  );
 }
 
 const levelKey = (level: DisplayLevel): MessageKey => `level.${level}`;
@@ -163,15 +198,6 @@ function clipEvidence(text: string): string {
   return chars.length > 80 ? `${chars.slice(0, 79).join('')}…` : text;
 }
 
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /** Build the result screen. */
 export function renderResult(result: CheckResult, ctx: ResultContext): HTMLElement {
   const { t } = ctx;
@@ -278,5 +304,7 @@ export function renderResult(result: CheckResult, ctx: ResultContext): HTMLEleme
   // families, police and AARP repeat most); otherwise checking something else comes first.
   if (warning) decide.append(h('div', { class: 'actions' }, share, again), h('p', { class: 'hint', text: t('result.askHint') }), manual);
   else root.append(h('div', { class: 'actions' }, again, share), h('p', { class: 'hint', text: t('result.shareHint') }), manual);
+  const wrong = wrongCard(ctx);
+  if (wrong) root.append(wrong);
   return root;
 }

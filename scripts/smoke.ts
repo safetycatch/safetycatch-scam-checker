@@ -233,8 +233,11 @@ async function main(): Promise<void> {
       return String(r.result.value);
     };
     const loaded = (part: string): string => `performance.getEntriesByType('resource').some((e) => e.name.includes(${js(part)}))`;
+    /** Console entries the test caused on purpose (the header refusing the frame test). */
+    const expected = new Set<CdpEvent>();
     const errorsSoFar = (): string[] =>
       cdp.events
+        .filter((e) => !expected.has(e))
         .filter(
           (e) =>
             e.method === 'Runtime.exceptionThrown' ||
@@ -355,6 +358,48 @@ async function main(): Promise<void> {
     const laterCheckMs = Date.now() - t1;
     check('ordinary message is rated safe (and is not called "guaranteed safe")', (await level()) === 'safe' && (await evaluate<boolean>(`${RESULT}.querySelector('.verdict-sub').textContent.includes('not a guarantee')`)), `second check took ${laterCheckMs} ms`);
     await screenshot('3-result-safe');
+
+    // "Was this result wrong?" (0.10.0): a note is kept only on a press, redacted first, and
+    // the export is shown in full before it can be copied or shared.
+    await checkText('Hi Sam, your code is 482913. Pay the fee at https://pay.example/inv/77 today.');
+    check('"Was this result wrong?" is closed and keeps nothing until pressed', await evaluate<boolean>(`!document.querySelector('#wrong').open && localStorage.getItem('safetycatch-scam-checker.journal.v1') === null`));
+    await evaluate(`document.querySelector('#wrong').open = true; document.querySelector('#wrong-scam').click()`);
+    check('pressing "It is a scam" keeps one note on this phone', await waitFor(`document.querySelector('#wrong-status')?.textContent.includes('Note saved')`, 15000));
+    const storedNote = await evaluate<string>(`localStorage.getItem('safetycatch-scam-checker.journal.v1') ?? ''`);
+    check('the stored note is redacted (no code, no link path, no name)', storedNote.includes('[number]') && !storedNote.includes('482913') && !storedNote.includes('/inv/77') && !storedNote.includes('Sam') && storedNote.includes('https://pay.example'), storedNote.slice(0, 300));
+    await goto('more', '#journal-preview');
+    check('the export cannot be copied or shared before it is shown in full', await evaluate<boolean>(`!document.querySelector('#journal-copy') && !document.querySelector('#journal-share')`));
+    await evaluate(`document.querySelector('#journal-preview').click()`);
+    const exported = await evaluate<string>(`document.querySelector('#journal-text')?.value ?? ''`);
+    check('the full export is shown, then Copy and Share appear', exported.includes('person says: scam') && exported.includes('[number]') && (await evaluate<boolean>(`Boolean(document.querySelector('#journal-copy') && document.querySelector('#journal-share'))`)), exported.slice(0, 200));
+    await evaluate(`document.querySelector('#journal-clear').click()`);
+    check('"Delete all notes" empties the journal', (await waitFor(`document.querySelector('#journal-empty')`, 5000)) && (await evaluate<boolean>(`localStorage.getItem('safetycatch-scam-checker.journal.v1') === null`)));
+
+    // Frame-busting (F13): the app refuses to run inside another page. The test lifts the page's own
+    // policy (frame-src 'none') for this one step. Where the host sends headers (the local server),
+    // frame-ancestors 'none' refuses the frame before any script runs; on GitHub Pages (no headers)
+    // the app's script check is what refuses it, so that is checked against the published copy.
+    await s('Page.setBypassCSP', { enabled: true });
+    await load(appUrl);
+    await waitFor(`document.querySelector('#view-title')`, 15000);
+    const framesFrom = cdp.events.length;
+    await evaluate(`(() => { const f = document.createElement('iframe'); f.id = 'frame-test'; f.src = location.pathname; document.body.append(f); })()`);
+    if (remote) {
+      check('inside a frame the app shows only "open it in its own tab" (script check, no headers on this host)', await waitFor(`document.querySelector('#frame-test')?.contentDocument?.querySelector('#main')?.textContent.includes('does not run inside another page')`, 15000));
+    } else {
+      const deadline = Date.now() + 15000;
+      let refused: CdpEvent | undefined;
+      while (!refused && Date.now() < deadline) {
+        refused = cdp.events.slice(framesFrom).find((e) => e.method === 'Log.entryAdded' && /frame-ancestors 'none'/.test(String((e.params['entry'] as Json)['text'])));
+        if (!refused) await new Promise((r) => setTimeout(r, 100));
+      }
+      if (refused) expected.add(refused);
+      check('inside a frame the app is refused by the frame-ancestors header (the script check is tested on the published copy)', refused !== undefined);
+    }
+    await evaluate(`document.querySelector('#frame-test').remove()`);
+    await s('Page.setBypassCSP', { enabled: false });
+    await load(appUrl);
+    await waitFor(`document.querySelector('#view-title')`, 15000);
 
     // A phone number on its own (offline: the phone data must have been stored with the app).
     // 0909 879 0xxx is a UK premium-rate range Ofcom keeps for drama, so it is never a real line.

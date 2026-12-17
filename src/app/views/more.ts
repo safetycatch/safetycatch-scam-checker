@@ -6,6 +6,8 @@
 import type { HistoryEntry } from '../../lib/history.ts';
 import { LOCALES, type MessageKey, type Translator } from '../../lib/i18n/index.ts';
 import { countryName, shownCountries } from '../../lib/report-routes.ts';
+import { journalExport, type JournalEntry } from '../../lib/journal.ts';
+import { copyText } from '../clipboard.ts';
 import { button, h, svgIcon } from '../dom.ts';
 
 export interface MoreContext {
@@ -22,6 +24,11 @@ export interface MoreContext {
   history: readonly HistoryEntry[];
   onHistoryToggle: (on: boolean) => void;
   onHistoryClear: () => void;
+  /** Notes kept with "Was this result wrong?" (newest first). */
+  journal: readonly JournalEntry[];
+  onJournalClear: () => void;
+  /** Say something to screen-reader users and show it briefly. */
+  announce: (text: string) => void;
   /** True when the browser offered to install the app. */
   canInstall: boolean;
   onInstall: () => void;
@@ -34,6 +41,43 @@ export interface MoreContext {
 }
 
 const KIND_KEY: Readonly<Record<HistoryEntry['kind'], MessageKey>> = { message: 'history.message', link: 'history.link', qr: 'history.qr', number: 'history.number' };
+
+/**
+ * Notes on results that seemed wrong. The export is shown in full first; only
+ * then can it be copied or shared, by the person, with any app they choose.
+ */
+function journalCard(ctx: MoreContext): HTMLElement {
+  const { t } = ctx;
+  const card = h('section', { class: 'card', attrs: { id: 'journal' } }, h('h2', { text: t('journal.title') }));
+  if (ctx.journal.length === 0) {
+    card.append(h('p', { class: 'hint', id: 'journal-empty', text: t('journal.empty') }));
+    return card;
+  }
+  card.append(h('p', { id: 'journal-count', text: t('journal.count', { count: ctx.journal.length }) }), h('p', { class: 'hint', text: t('journal.limit') }));
+  const preview = h('div', { class: 'journal-preview', attrs: { hidden: true } });
+  const show = button(t('journal.preview'), 'secondary', () => {
+    const text = journalExport(ctx.journal);
+    const area = h('textarea', { class: 'share-text ltr', attrs: { id: 'journal-text', readonly: true, rows: '12', dir: 'ltr', 'aria-label': t('journal.title') } });
+    area.value = text;
+    const copy = button(t('journal.copy'), 'secondary', () => {
+      void copyText(text).then((ok) => ctx.announce(t(ok ? 'journal.copied' : 'result.copyFailed')));
+    }, 'copy', { id: 'journal-copy' });
+    const share = button(t('journal.share'), 'secondary', () => {
+      if (typeof navigator.share !== 'function') {
+        area.focus();
+        area.select();
+        return;
+      }
+      void navigator.share({ text }).catch(() => undefined);
+    }, 'share', { id: 'journal-share' });
+    preview.replaceChildren(h('p', { class: 'hint', text: t('journal.previewHint') }), area, h('div', { class: 'actions' }, copy, share));
+    preview.hidden = false;
+    show.hidden = true;
+    area.focus();
+  }, undefined, { id: 'journal-preview' });
+  card.append(show, preview, button(t('journal.clear'), 'quiet', ctx.onJournalClear, undefined, { id: 'journal-clear' }));
+  return card;
+}
 
 function steps(t: Translator, keys: readonly MessageKey[]): HTMLElement {
   return h('ol', { class: 'steps' }, ...keys.map((k) => h('li', { text: t(k) })));
@@ -134,6 +178,7 @@ export function renderMore(ctx: MoreContext): HTMLElement {
       ctx.historyOn ? historyList(ctx) : null,
       ctx.historyOn && ctx.history.length > 0 ? button(t('more.historyClear'), 'secondary', ctx.onHistoryClear, undefined, { id: 'history-clear' }) : null,
     ),
+    journalCard(ctx),
     install,
     h('section', { class: 'card' }, h('h2', { text: t('more.privacy') }), bullets(t, ['more.privacy1', 'more.privacy2', 'more.privacy3'])),
     h('section', { class: 'card' }, h('h2', { text: t('more.limits') }), bullets(t, ['more.limits1', 'more.limits2', 'more.limits3', 'more.limits4'])),

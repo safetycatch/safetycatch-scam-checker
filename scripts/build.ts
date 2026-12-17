@@ -228,6 +228,10 @@ async function main(): Promise<void> {
   const hash = createHash('sha256');
   for (const f of files) hash.update(f).update(await readFile(path.join(DIST, f)));
   const version = `${VERSION}-${hash.digest('hex').slice(0, 12)}`;
+  // SHA-256 of every file the service worker may store (precache and text
+  // reader): a stored copy that no longer matches is not served (APP-F1).
+  const fileHashes: Record<string, string> = {};
+  for (const f of [...files, ...readerFiles]) fileHashes[f] = createHash('sha256').update(await readFile(path.join(DIST, f))).digest('hex');
   await build({
     absWorkingDir: ROOT,
     entryPoints: ['src/app/sw.ts'],
@@ -237,7 +241,7 @@ async function main(): Promise<void> {
     minify: true,
     charset: 'utf8',
     target: TARGET,
-    define: { __AG_VERSION__: JSON.stringify(version), __AG_FILES__: JSON.stringify(files.map((f) => `./${f}`)) },
+    define: { __AG_VERSION__: JSON.stringify(version), __AG_FILES__: JSON.stringify(files.map((f) => `./${f}`)), __AG_HASHES__: JSON.stringify(fileHashes) },
     logLevel: 'warning',
   });
 

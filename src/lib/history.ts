@@ -4,7 +4,8 @@
 // Optional local history. It is OFF unless the person turns it on, it lives
 // only in this browser's storage, and it keeps the minimum that makes a list
 // useful: when, what kind of thing, the verdict, and the website name when
-// there is one. It never stores the message, the full link or the QR payload.
+// there is one. It never stores the message, the full link, the QR payload or
+// a phone number (APP-F6: number checks keep no label at all).
 
 import type { CheckKind, CheckResult } from './check.ts';
 import type { DisplayLevel } from './open-policy.ts';
@@ -21,7 +22,7 @@ export interface HistoryEntry {
   at: number;
   kind: CheckKind;
   level: DisplayLevel;
-  /** Website name for links, and for messages and codes with a link; the number for a phone number; '' when there is none. */
+  /** Website name for links, and for messages and codes with a link; '' when there is none (always for phone numbers). */
   label: string;
 }
 
@@ -31,7 +32,8 @@ const LEVELS: readonly string[] = ['safe', 'low', 'medium', 'high', 'critical', 
 /** Build the entry for a finished check. Only the minimum is taken from the result. */
 export function entryFor(result: CheckResult, now: number): HistoryEntry {
   const first = result.links[0]?.view;
-  const label = first ? first.domain || first.scheme : result.kind === 'number' ? (result.numbers[0]?.shown ?? '') : '';
+  // A phone number is personal data and is not kept, not even as a label.
+  const label = first && result.kind !== 'number' ? first.domain || first.scheme : '';
   return { at: now, kind: result.kind, level: result.display, label: visible(label, { max: HISTORY_LABEL_MAX, oneLine: true }) };
 }
 
@@ -70,7 +72,9 @@ export function parseHistory(json: string | null | undefined, max: number = HIST
   const out: HistoryEntry[] = [];
   for (const item of data) {
     if (!isEntry(item)) continue;
-    out.push({ at: item.at, kind: item.kind, level: item.level, label: visible(item.label, { max: HISTORY_LABEL_MAX, oneLine: true }) });
+    // Versions before 0.10.0 stored the number as the label of a number check: drop it on read.
+    const label = item.kind === 'number' ? '' : visible(item.label, { max: HISTORY_LABEL_MAX, oneLine: true });
+    out.push({ at: item.at, kind: item.kind, level: item.level, label });
     if (out.length >= max) break;
   }
   return out;

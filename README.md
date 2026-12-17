@@ -13,7 +13,7 @@ SafetyCatch Mobile is the phone companion of the [SafetyCatch](../README.md) sui
 
 **Try it: https://safetycatch.github.io/safetycatch-scam-checker/** (open it on your phone; on Android choose **Install** to get SafetyCatch in the Share menu).
 
-**Status: 0.9.1, a test version.** 336 unit tests and 95 real-browser smoke checks pass on the local build (headless Chrome on a desktop). It has **not** been tested on a real phone yet, and the translations are machine translations that still need native speakers. See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
+**Status: 0.10.0, a test version.** 353 unit tests and 102 real-browser smoke checks pass on the local build (headless Chrome on a desktop). It has **not** been tested on a real phone yet, and the translations are machine translations that still need native speakers. See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
 ## Who it is for
 
@@ -53,7 +53,7 @@ Requirements: Node.js 22.18 or newer, and the engine in the sibling folder.
 cd ../safetycatch-engine && pnpm install --frozen-lockfile && pnpm run build     # once
 cd ../safetycatch-scam-checker
 pnpm install --frozen-lockfile
-pnpm run check        # typecheck + 319 tests + build into dist/
+pnpm run check        # typecheck + tests + docs check + build into dist/
 pnpm run serve        # http://localhost:8080/
 pnpm run smoke        # real-browser test; needs Chrome or Edge (set CHROME_PATH if it is not found)
 ```
@@ -71,7 +71,8 @@ pnpm run smoke        # real-browser test; needs Chrome or Edge (set CHROME_PATH
 
 - **Everything is checked on your device.** Messages, links, pictures and camera images are never uploaded. There are no accounts, no ads and no tracking.
 - **The camera** is asked for only after you tap **Start the camera**, and the screen explains why first. Frames are looked at in memory and never stored. The camera is switched off as soon as a code is found or you leave the screen.
-- **History is off** unless you turn it on. It keeps only the time, the kind of check, the verdict and the website name, in your browser's storage. It never keeps the message, the full link or the content of a code. There is a **Clear the history** button, and turning the history off deletes it.
+- **History is off** unless you turn it on. It keeps only the time, the kind of check, the verdict and the website name, in your browser's storage. It never keeps the message, the full link, a phone number or the content of a code (a number check is saved only as "Phone number" with its verdict). There is a **Clear the history** button, and turning the history off deletes it.
+- **"Was this result wrong?"** is a private notebook, off until you use it. On a result you can say "it is a scam" or "it is not a scam"; the app then saves a short note on this phone: the date, the kind of check, what the app showed, what you said, and a **cleaned copy** of the text. Before it is saved, secrets the engine can find (passwords, keys, codes) are replaced, every run of 4 or more digits becomes `[number]`, every link is cut to its website (`https://bank.example`), and e-mail addresses and names after a greeting are replaced. Name removal is best effort, so read the note before you pass it on. The notebook holds at most 50 notes and 50 kB; there is a **Delete all notes** button under More. Nothing is sent anywhere: to share the notes you must first press **Show what would be shared**, read the full text, and then copy or share it yourself. The notes never change how the app checks anything.
 - The app remembers three settings: the language, whether the history is on, and the country chosen for the "Report it" lines.
 - Shared text is not left in the address bar or the browser history.
 
@@ -126,27 +127,27 @@ English is the source. Spanish, French, Portuguese, Arabic, Hindi, Urdu and Indo
 
 ## Sizes
 
-From `pnpm run build` (minified; gzip in brackets):
+From `pnpm run build` for 0.10.0 (minified; gzip in brackets; 1 kB = 1024 bytes):
 
 | Part | Size |
 |---|---|
-| Page: `app.js` + `app.css` + `index.html` | 71.6 kB (24.3 kB) |
+| Page: `app.js` + `app.css` + `index.html` | 85.9 kB (29.0 kB) |
 | Camera code (loaded on the first scan) | 3.5 kB (1.6 kB) |
 | Picture text code (on request) | 2.9 kB (1.4 kB) |
-| One language file (only the one in use is loaded) | 25 to 48 kB (about 8 kB) |
-| Background worker: detection engine | 982 kB (307 kB) |
+| One language file (only the one in use is loaded) | 29 to 56 kB (9 to 12 kB) |
+| Background worker: detection engine | 1073 kB (336 kB) |
 | Background worker: QR decoder (loaded only on browsers without their own) | 41 kB (17 kB) |
-| Background worker: phone-number data (loaded only when a text holds a number) | 211 kB (56.5 kB) |
-| Service worker | 4 kB (1.9 kB) |
+| Background worker: phone-number data (loaded only when a text holds a number) | 211 kB (56.6 kB) |
+| Service worker | 8.1 kB (3.9 kB) |
 | Icons, manifest, licence notices | 72 kB (21 kB) |
-| **Everything, stored for offline use** | **1606 kB (496 kB)** |
+| **Everything, stored for offline use** | **1753 kB (543 kB)** |
 
 The page itself stays small; the engine runs in a background worker so that a slow phone never freezes while it loads.
 
 ## Tests
 
-- **319 unit tests** (`node --test`, TypeScript run directly): share-target parsing, the reporting lines (every line has a verified official source read in the last 365 days, the build fails otherwise; no unverified line is in any language), the code card ("what this code does" and the answer to "what were you doing?"), link extraction and de-duplication, safe link display, the combined verdict, a view-model for every kind of QR payload, the open policy, history capping, the share text, language catalogs (complete, same placeholders, really translated), the service-worker policy, the manifest and CSP, colour contrast in both themes, the fallback decoder and the still-picture strategy, and the worker's request handler.
-- **92 smoke checks** in headless Chrome (`pnpm run smoke`): installs and works offline; the check screen keeps "Already clicked, paid or gave a code?" in sight and folds the other guides under "Something else is happening?" (opens from the keyboard); "Report it" follows the browser's language region (hi-IN shows 1930, en-GB shows Report Fraud and never Action Fraud, an unknown region gets "call your bank first, then the police") and a country chosen under More; a wallet code message shows what the code does and the "paying a toll" answer turns the card red; the text in an English and an Urdu screenshot is read on the device (first with the one-time download, then offline) and checked; the engine worker starts only after the first paint; scam text is high and an ordinary message is safe; a phone number on its own gets a result and a premium-rate number is named with its country; shares arrive by address (GET) and through the service worker (POST, text and picture) with the server switched off; QR pictures drawn by the test's own encoder are decoded by the bundled decoder and classified; **the camera path runs against Chrome's fake camera**; nothing opens without a tap and the friction dialog works; languages and right-to-left; no sideways scrolling at 320 px; history; the camera code and the decoder load only when needed; the path for browsers with their own QR detector (run with a stand-in detector); the CSP blocks every outbound request; no console errors.
+- **353 unit tests** (`node --test`, TypeScript run directly): share-target parsing, the reporting lines (every line has a verified official source read in the last 365 days, the build fails otherwise; no unverified line is in any language), the code card ("what this code does" and the answer to "what were you doing?"), link extraction and de-duplication, safe link display, the combined verdict, a view-model for every kind of QR payload, the open policy, history capping, the share text, language catalogs (complete, same placeholders, really translated), the service-worker policy, the manifest and CSP, colour contrast in both themes, the fallback decoder and the still-picture strategy, and the worker's request handler.
+- **102 smoke checks** in headless Chrome (`pnpm run smoke`): installs and works offline; the check screen keeps "Already clicked, paid or gave a code?" in sight and folds the other guides under "Something else is happening?" (opens from the keyboard); "Report it" follows the browser's language region (hi-IN shows 1930, en-GB shows Report Fraud and never Action Fraud, an unknown region gets "call your bank first, then the police") and a country chosen under More; a wallet code message shows what the code does and the "paying a toll" answer turns the card red; the text in an English and an Urdu screenshot is read on the device (first with the one-time download, then offline) and checked; the engine worker starts only after the first paint; scam text is high and an ordinary message is safe; a phone number on its own gets a result and a premium-rate number is named with its country; shares arrive by address (GET) and through the service worker (POST, text and picture) with the server switched off; QR pictures drawn by the test's own encoder are decoded by the bundled decoder and classified; **the camera path runs against Chrome's fake camera**; nothing opens without a tap and the friction dialog works; languages and right-to-left; no sideways scrolling at 320 px; history; the camera code and the decoder load only when needed; the path for browsers with their own QR detector (run with a stand-in detector); the CSP blocks every outbound request; no console errors.
 - The QR pictures in the tests come from a small encoder written for the tests (`test/helpers/qr-encode.ts`), checked bit for bit against an independent encoder, so the decoder is not tested with its own output.
 
 ## Dependencies
@@ -169,6 +170,7 @@ Development only: `typescript` 7.0.2, `esbuild` 0.28.2, `@types/node` 24.19.4. N
 - [docs/DEPLOY.md](docs/DEPLOY.md): hosting on GitHub Pages or any static HTTPS host
 - [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md): checklist for a real Android phone and a real iPhone
 - [docs/QR_DECODER.md](docs/QR_DECODER.md): why the `qr` decoder was chosen
+- [AGENTS.md](AGENTS.md): exact commands and rules for coding agents
 - [THREAT_MODEL.md](THREAT_MODEL.md), [SECURITY.md](SECURITY.md), [ROADMAP.md](ROADMAP.md), [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 
 ## License

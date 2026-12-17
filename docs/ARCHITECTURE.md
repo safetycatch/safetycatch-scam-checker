@@ -5,7 +5,7 @@ SafetyCatch Mobile is a static web app: a folder of files (`dist/`) that any HTT
 ## The pieces
 
 ```
-        page (app.js, about 44 kB)                    background worker (checker.js, about 453 kB)
+        page (app.js, about 74 kB)                    background worker (checker.js, about 1.1 MB)
  ┌─────────────────────────────────────┐   messages   ┌──────────────────────────────────────────┐
  │ interface, languages, camera,       │ ───────────▶ │ lockdown.ts   removes fetch, XHR, ...     │
  │ canvas, storage, open dialog        │              │ protocol.ts   one request at a time       │
@@ -15,7 +15,7 @@ SafetyCatch Mobile is a static web app: a folder of files (`dist/`) that any HTT
                 │ register                            │ qr-decode.ts  bundled `qr` decoder,       │
                 ▼                                     │               loaded only when needed     │
                                                       └──────────────────────────────────────────┘
-        service worker (sw.js, about 3 kB)
+        service worker (sw.js, about 8 kB)
   stores every file for offline use, refuses every other server,
   receives shares (POST) and never forwards them
 ```

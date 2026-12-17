@@ -47,6 +47,8 @@ export function scriptUrl(path: ScriptPath): string {
 export interface Answer {
   result: CheckResult | null;
   count: number;
+  /** Redacted text (for a `redact` request only). */
+  text?: string;
 }
 
 type Outgoing = WorkerRequest extends infer R ? (R extends { id: number } ? Omit<R, 'id'> : never) : never;
@@ -60,8 +62,23 @@ interface Waiting {
 /** How long to wait for an answer. The very first check can take several seconds on a slow phone. */
 const TIMEOUT_MS = 45_000;
 
+/** Test seams: how the worker is started and how long an answer may take. */
+export interface CheckerOptions {
+  createWorker?: () => Worker;
+  timeoutMs?: number;
+}
+
 export class Checker {
   private worker: Worker | null = null;
+  private readonly createWorker: () => Worker;
+  private readonly timeoutMs: number;
+
+  constructor(options: CheckerOptions = {}) {
+    // A module worker: it can load the QR decoder later, only if it is needed.
+    this.createWorker = options.createWorker ?? (() => new Worker(scriptUrl('./checker.js'), { type: 'module' }));
+    this.timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
+  }
+
   private nextId = 1;
   private readonly waiting = new Map<number, Waiting>();
   private locale: { locale: string; catalog: Partial<Catalog>; region?: string } | null = null;
@@ -79,15 +96,14 @@ export class Checker {
 
   private ensure(): Worker {
     if (this.worker) return this.worker;
-    // A module worker: it can load the QR decoder later, only if it is needed.
-    const worker = new Worker(scriptUrl('./checker.js'), { type: 'module' });
+    const worker = this.createWorker();
     worker.addEventListener('message', (event: MessageEvent) => {
       const res = event.data as WorkerResponse;
       const w = this.waiting.get(res.id);
       if (!w) return;
       this.waiting.delete(res.id);
       clearTimeout(w.timer);
-      if (res.ok) w.resolve({ result: res.result, count: res.count });
+      if (res.ok) w.resolve(res.text === undefined ? { result: res.result, count: res.count } : { result: res.result, count: res.count, text: res.text });
       else w.reject(new Error('check failed'));
     });
     worker.addEventListener('error', () => this.fail('worker error'));
@@ -108,9 +124,13 @@ export class Checker {
         return;
       }
       const id = this.nextId++;
+      // The worker answers one request after another, so a check that hangs
+      // would block every later one. On a timeout the worker is stopped (every
+      // waiting check gets "could not check") and the next check starts a
+      // fresh one (APP-F4).
       const timer = setTimeout(() => {
-        if (this.waiting.delete(id)) reject(new Error('timeout'));
-      }, TIMEOUT_MS);
+        if (this.waiting.has(id)) this.fail('timeout');
+      }, this.timeoutMs);
       this.waiting.set(id, { resolve, reject, timer });
       try {
         worker.postMessage({ id, ...request }, transfer);
@@ -133,6 +153,13 @@ export class Checker {
   /** Ask the worker to prepare the engine while the person is still reading the screen. */
   warm(): void {
     void this.send({ type: 'warm' }).then(() => this.send({ type: 'warm' })).catch(() => undefined);
+  }
+
+  /** Redact a text for the journal. Rejects when the worker cannot answer: then nothing is saved. */
+  async redact(input: string): Promise<string> {
+    const answer = await this.send({ type: 'redact', input });
+    if (typeof answer.text !== 'string') throw new Error('not redacted');
+    return answer.text;
   }
 
   checkText(input: string, source: CheckSource): Promise<Answer> {

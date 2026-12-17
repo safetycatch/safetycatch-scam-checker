@@ -5,6 +5,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-17
+
+### Added
+
+- **"Was this result wrong?"** (innov-03). Under every result a closed section lets you keep a private note that the result seemed wrong ("It is a scam" / "It is not a scam"). Nothing is stored until you press one of the buttons. The text is cleaned in the background worker before it is stored: secrets the engine's scanner finds are replaced (if the scanner fails, the text is dropped), links are cut to scheme and website, e-mail addresses, runs of 4 or more digits and names after a greeting are replaced. At most 50 notes and 50 kB, stored under this app's own key, with a **Delete all notes** button under More. To pass the notes on you must first press **Show what would be shared** and see the full text; only then can you copy or share it. Nothing is sent by the app and the notes never change how it checks. Tested on 116 honest messages from the engine's benchmark data and on 5,808 development-split messages (UCI SMS, Mishra-Soni, Mozilla smishing, IMC25): no run of 4 or more digits, no link path and no secret-scanner hit survives. The new strings are machine translations in the seven other languages.
+- `scripts/check-docs.ts`, run by `pnpm run check` and therefore in CI: the version has a CHANGELOG heading, SECURITY.md names the supported line, and every repo-relative link in the Markdown files resolves.
+- `AGENTS.md` with the exact commands and rules for coding agents.
+
+### Changed
+
+- **The app's service worker no longer trusts its stored copies** (APP-F1). The site shares its web address (`safetycatch.github.io`) with the other SafetyCatch apps, so another page there could change the app's cache. The build now records the SHA-256 of every file; a stored file is served only if it matches, otherwise it is deleted and downloaded again, and a download is stored only if it matches. THREAT_MODEL.md describes what is still shared (history, notes, settings, a waiting share) and that real separation needs a separate web address per app.
+- **The published copy is built with a pinned engine** (APP-F3): `engine.lock.json` names the engine version and commit, and the deploy workflow checks out exactly that commit and stops if the version differs.
+- **A stuck check is ended properly** (APP-F4): after the 45-second limit the background worker is stopped, every waiting check ends with the "checker could not load" message (never a verdict), and the next check starts a fresh worker.
+- **A shared picture with text**: when the text could not be checked, the result says so and is never shown as a calm result (APP-F5).
+- **History stores less** (APP-F6): a phone-number check is saved only as "Phone number" with its verdict, never the number. Number labels saved by older versions are dropped when the history is read. The test that expected the number in the history now expects it to be absent.
+- With a phone number in the text, the advice list keeps the phone advice when it is cut to its maximum length (APP-F2).
+- README, ARCHITECTURE and DEPLOY: sizes measured again for this build, the worker policy on GitHub Pages (APP-F9), the engine lock, the shared web address (APP-F11).
+- SECURITY.md names 0.10.x as the supported line (it still named 0.5.x).
+- The test that pinned the result screen's share note was updated for the added "text could not be checked" note.
+
+### Tests
+
+- New: worker timeout and restart with a stand-in worker, the advice cap, the shared-answer choice, the history change, the service-worker hash checks, the lock file and workflow, and the notes (redaction on real messages, limits, untrusted storage, export, no network API in the module).
+- Checked: 353 unit tests, 102 smoke checks in Chrome (local build), docs check, knip.
+- Smoke test: the notes (nothing stored before a tap, the stored note is cleaned, no copy or share before the full preview, delete), and the frame check (locally the frame-ancestors header refuses the frame; against the published copy, which has no headers, the script check must show "does not run inside another page").
+
 ## [0.9.1] - 2026-12-17
 
 ### Changed
