@@ -5,17 +5,14 @@ The current version (see CHANGELOG.md) passes its automated tests on a desktop c
 ## Next: before it is recommended to anyone
 
 1. **Real-phone testing.** Run [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md) on at least one cheap Android phone, one recent Android phone and one iPhone. The open questions: how long the first check takes on a slow phone, how well the bundled decoder reads codes on iPhone, whether the camera preview works under the strict media policy in Safari, and what happens when an app link has no app to open it.
-2. **First deployment** to a static HTTPS host with header support, then the checklist at the end of [docs/DEPLOY.md](docs/DEPLOY.md).
-3. **Native review of the seven translations.** They are machine translations. Wording about money and danger has to be right, and not frightening.
-4. **Screen-reader pass** with TalkBack and VoiceOver, and a test with people who are not technical. Watch where they hesitate.
-5. **Run the smoke test in CI.** The job exists but has never run on a hosted runner.
+2. **Native review of the seven translations.** They are machine translations. Wording about money and danger has to be right, and not frightening.
+3. **Screen-reader pass** with TalkBack and VoiceOver, and a test with people who are not technical. Watch where they hesitate.
+4. **Run the smoke test in CI.** The job exists but has never run on a hosted runner.
 
-## Soon (0.2)
+## Soon
 
-- **Text from screenshots.** On-device text recognition, so that a screenshot of a message can be shared and checked. Needs a recognition engine that is small enough, permissively licensed, and works for Arabic, Urdu and Hindi script. Until then the app says clearly that it cannot read text in pictures.
-- **A faster start.** The engine needs about a second on a fast computer before its first check (see "Engine issues" in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)). This is an engine change: cheaper word boundaries, or rules loaded per language. The app would then drop its warm-up.
 - **Forwarded-message helper for WhatsApp and Telegram.** Recognise the "Forwarded many times" pattern and chain-message tricks, explain what a forward does and does not prove, and make sharing a single message from those apps one tap shorter where the apps allow it.
-- **Voice-call guide, next steps.** The guide and the family code word explanation are in ("Is this call real?"). Still open: country-specific lines (official fraud phone numbers such as 1930 in India or 159 in the UK, each with a source), and a large-print one-page version to print for a relative.
+- **Voice-call guide, next steps.** The guide and the family code word explanation are in ("Is this call real?"). Country-specific report lines with dated sources shipped in 0.7.0 (UK, US, Canada, Australia, New Zealand, India 1930). Still open: more countries, and a large-print one-page version to print for a relative.
 - **Better camera scanning.** Tap to focus and zoom where the browser allows it, a choice of camera on phones with several, a visible outline around the detected code, and decoding of dense codes from a zoomed crop when the native detector is used.
 - **An optional stronger decoder.** Offer the WebAssembly build of zxing-cpp as a second decoder that is downloaded only when a person asks for it ("Having trouble scanning?"). Costs about 420 kB and a looser script policy, so it stays opt-in. See [docs/QR_DECODER.md](docs/QR_DECODER.md).
 - **Other barcode types that carry links** (Data Matrix, Aztec, PDF417), which appear on tickets and parcels.
@@ -27,7 +24,6 @@ The current version (see CHANGELOG.md) passes its automated tests on a desktop c
 - **Optional, privacy-preserving reputation lookups.** Off by default and started by a tap. Only designs where the service cannot learn the link are acceptable: a hash-prefix lookup (k-anonymity) or a downloaded, compressed blocklist that is checked on the device. Any network use will be listed in the README.
 - **More languages through community review**: Bengali, Swahili, Turkish, Vietnamese, Filipino, Hausa and others, each with a native reviewer. This needs the same languages in the engine.
 - **"Explain it to me" mode**: one screen per scam type (parcel fee, "new number", QR device linking, sign-in codes) with a picture, for showing to a family member. Offline.
-- **A report hand-off.** After a high or critical result, show how to report the message in the person's country (forward to 7726 where that exists, national fraud lines) without the app sending anything itself.
 - **A warning list the person owns.** "Remember that I decided this website is fine" and "always warn me about this sender", stored locally.
 - **Reproducible builds and signed releases**, so that a host can prove it serves the published files.
 - **An iOS Shortcut** that sends the clipboard or a shared item to the app, as the nearest thing to a share target on iPhone.
@@ -52,3 +48,10 @@ The current version (see CHANGELOG.md) passes its automated tests on a desktop c
 - The fallback decoder is weaker than a phone's own scanner on blurred, tilted or very dense codes.
 - The translations are unreviewed, and many engine explanations exist only in English.
 - Not tested on real phones.
+
+## Done (moved from this list)
+
+- **First deployment** (0.2.x): published on GitHub Pages by the deploy workflow; `SMOKE_URL=` runs the smoke test against the live copy.
+- **Text from screenshots** (0.3.0): on-device text recognition with Tesseract, downloaded only when the person asks for it ("Read the text in this picture").
+- **A faster start**: fixed in the engine (measured with 0.1.36: first check about 15 to 25 ms on a desktop, see docs/ARCHITECTURE.md); the app keeps its background warm-up.
+- **A report hand-off** (0.5.3, 0.7.0): after a warning the app shows how to report in the person's country, from dated official sources, without sending anything itself.

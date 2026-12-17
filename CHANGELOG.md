@@ -5,6 +5,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-17
+
+Fixes from the independent review of round 5.
+
+### Fixed
+
+- **"Was this result wrong?" notes kept parts of names and some identifiers** (the review found them on its own samples). The cleaning now also removes:
+  - the whole name after a greeting or a title ("Dear Mr. John Smith" becomes "Dear [name]"; before, "Dear [name] Smith");
+  - names after "This is", "My name is", "From:" and after Hindi, Urdu and Arabic greetings (प्रिय, नमस्ते, عزيزي, جناب, …);
+  - payment handles without a dot after the @ (UPI style `name@bank`);
+  - digit groups split by commas, en or em dashes and underscores, and words that mix letters with 6 or more digits;
+  - street addresses and UK-style postcodes (best effort);
+  - the user name in a link (`https://user:pass@host`), dropped before anything else.
+- **The notes' wording promised more than the cleaning does.** The intro now says most names and addresses are removed, and the preview says some may still be there. The preview box can now be edited: delete anything that should not be shared, and Copy and Share send exactly what the box holds. All 8 languages; the 7 non-English ones are machine translations.
+- Known limit, tested and documented: a name written in lower case ("Hi john") is not found.
+
+### Documentation
+
+- README status line names the release; `scripts/check-docs.ts` now fails when the README "Status:" line differs from package.json and when a link leaves the repository. README, SECURITY and CONTRIBUTING links to the engine and the suite are now full GitHub URLs.
+- ROADMAP: first deployment, text from screenshots, the faster start and the report hand-off moved to "Done"; the old "0.2" label is gone. ARCHITECTURE: the engine start-up time measured again with engine 0.1.36 (first check about 15 to 25 ms on a desktop; it was about 0.9 s when the app was first built).
+- THREAT_MODEL: the shared-address residual risk now also names unregistering the app's service worker and scripting an app window.
+- libphonenumber's size is given the same way in both README tables (56.6 kB gzip).
+
+
 ## [0.10.1] - 2026-12-17
 
 ### Changed

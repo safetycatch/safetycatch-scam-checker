@@ -149,3 +149,43 @@ test('the export holds only what the notes hold, with the date but not the time'
   assert.doesNotMatch(text, /T\d\d:\d\d/);
   assert.match(text, /Dear \[name\], code \[number\]/);
 });
+
+// 0.10.2 (round-5 review): leaks the independent review found in 0.10.0.
+// Names and places are invented; hosts are reserved.
+test('0.10.2: review leaks are masked (names, titles, uncased greetings, UPI handles, separators, addresses, userinfo)', () => {
+  const cases: [string, RegExp][] = [
+    ['Dear John Smith, your parcel', /^Dear \[name\], your parcel$/],
+    ['Hello Ravi Kumar, pay now', /^Hello \[name\], pay now$/],
+    ['Hola María José, tu cuenta', /^Hola \[name\], tu cuenta$/],
+    ['Dear Mr. Smith, we wrote', /^Dear \[name\], we wrote$/],
+    ['Dear Mr Smith, we wrote', /^Dear \[name\], we wrote$/],
+    ['Good morning Sunita Devi, your loan', /^Good morning \[name\], your loan$/],
+    ['This is Priya from the bank', /^This is \[name\] from the bank$/],
+    ['From: Ravi Kumar <x>', /^From: \[name\] <x>$/],
+    ['प्रिय राहुल, आपका खाता', /^प्रिय \[name\], आपका खाता$/],
+    ['عزيزي أحمد، حسابك', /^عزيزي \[name\]، حسابك$/],
+    ['pay to ravi.k@okaxis now', /^pay to \[handle\] now$/],
+    ['ref 123,456,789 ok', /^ref \[number\] ok$/],
+    ['call 555–123–4567', /^call \[number\]$/],
+    ['call 555—123—4567', /^call \[number\]$/],
+    ['id 98a76b54c32 and 1_2_3_4', /^id \[number\] and \[number\]$/],
+    ['221B Baker Street, London NW1 6XE', /^\[address\], London \[postcode\]$/],
+    ['https://user:pw@bank.example/login?x=1', /^https:\/\/bank\.example$/],
+  ];
+  for (const [input, want] of cases) assert.match(redact(input), want, input);
+});
+
+test('0.10.2: no name part, handle or 4+ digits survives any separator', () => {
+  for (const input of ['Dear Mr. John Smith', 'Hello Ravi Kumar', 'pay ravi.k@okaxis', '9,8,7,6', '1_2_3_4', '12–34', '98a76b54c32']) {
+    const out = redact(input);
+    assert.doesNotMatch(out, /John|Smith|Ravi|Kumar|okaxis/, out);
+    assert.ok([...out.matchAll(/\p{Nd}/gu)].length < 4, out);
+  }
+});
+
+test('0.10.2: words that are not names stay readable (best effort, documented limits)', () => {
+  assert.equal(redact('Your parcel is held, pay the fee'), 'Your parcel is held, pay the fee');
+  assert.equal(redact('Hi, your code is ready'), 'Hi, your code is ready');
+  // Known limit: lower-case names are not found; the preview tells the person to check.
+  assert.equal(redact('Hi john, call me'), 'Hi john, call me');
+});

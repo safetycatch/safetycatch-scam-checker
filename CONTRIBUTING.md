@@ -2,7 +2,7 @@
 
 Thank you for helping. This app is used by people who are not technical, often at a moment when someone is trying to cheat them. Two things come before everything else: **what they check never leaves their phone**, and **the app never tells them something is fine when it does not know**.
 
-The suite-wide rules are in [../docs/CONVENTIONS.md](../docs/CONVENTIONS.md). This page covers what is specific to this project.
+The suite-wide rules are in [CONVENTIONS](https://github.com/safetycatch/safetycatch/blob/main/docs/13-developer-onboarding/CONVENTIONS.md). This page covers what is specific to this project.
 
 ## Set up
 
@@ -27,7 +27,7 @@ No native build tools are needed. TypeScript is run directly by Node (type strip
 | explain a new kind of QR code | `src/lib/qr-view.ts` (`describePayload`), a sample in `test/helpers/samples.ts`, a test in `test/qr.test.ts` |
 | change what can be opened | `src/lib/open-policy.ts`. The allowlist is short on purpose; say why in the pull request |
 | change a screen | `src/app/views/` and `src/app/styles.css` |
-| change detection itself | not here: that is [safetycatch-engine](../safetycatch-engine/) |
+| change detection itself | not here: that is [safetycatch-engine](https://github.com/safetycatch/safetycatch-engine) |
 
 Logic without the DOM goes in `src/lib/` and gets unit tests. `src/app/` holds only what needs a browser, and is covered by the smoke test.
 

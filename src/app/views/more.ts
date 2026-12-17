@@ -56,11 +56,13 @@ function journalCard(ctx: MoreContext): HTMLElement {
   card.append(h('p', { id: 'journal-count', text: t('journal.count', { count: ctx.journal.length }) }), h('p', { class: 'hint', text: t('journal.limit') }));
   const preview = h('div', { class: 'journal-preview', attrs: { hidden: true } });
   const show = button(t('journal.preview'), 'secondary', () => {
+    // Editable: the person can delete a name or address the redaction missed;
+    // Copy and Share send exactly what the box holds.
     const text = journalExport(ctx.journal);
-    const area = h('textarea', { class: 'share-text ltr', attrs: { id: 'journal-text', readonly: true, rows: '12', dir: 'ltr', 'aria-label': t('journal.title') } });
+    const area = h('textarea', { class: 'share-text ltr', attrs: { id: 'journal-text', rows: '12', spellcheck: 'false', dir: 'ltr', 'aria-label': t('journal.title') } });
     area.value = text;
     const copy = button(t('journal.copy'), 'secondary', () => {
-      void copyText(text).then((ok) => ctx.announce(t(ok ? 'journal.copied' : 'result.copyFailed')));
+      void copyText(area.value).then((ok) => ctx.announce(t(ok ? 'journal.copied' : 'result.copyFailed')));
     }, 'copy', { id: 'journal-copy' });
     const share = button(t('journal.share'), 'secondary', () => {
       if (typeof navigator.share !== 'function') {
@@ -68,7 +70,7 @@ function journalCard(ctx: MoreContext): HTMLElement {
         area.select();
         return;
       }
-      void navigator.share({ text }).catch(() => undefined);
+      void navigator.share({ text: area.value }).catch(() => undefined);
     }, 'share', { id: 'journal-share' });
     preview.replaceChildren(h('p', { class: 'hint', text: t('journal.previewHint') }), area, h('div', { class: 'actions' }, copy, share));
     preview.hidden = false;

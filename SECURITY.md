@@ -14,7 +14,7 @@ Report privately through **GitHub private vulnerability reporting**: open the re
 
 We aim to acknowledge reports within 7 days and to agree a disclosure date with you, normally within 90 days. We will credit you in the CHANGELOG unless you prefer otherwise.
 
-If the problem is in the detection rules or in an analyzer, it probably belongs to [safetycatch-engine](../safetycatch-engine/SECURITY.md); report it there, or here if you are not sure.
+If the problem is in the detection rules or in an analyzer, it probably belongs to [safetycatch-engine](https://github.com/safetycatch/safetycatch-engine/blob/main/SECURITY.md); report it there, or here if you are not sure.
 
 ## Supported versions
 
