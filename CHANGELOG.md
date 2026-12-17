@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-17
+
+### Changed
+
+- Detection engine 0.1.36 (`engine.lock.json` pins commit `1f65daf`; deploys check out exactly that commit). What changes in this app: a message with more than five links is no longer judged by its first five only, so a look-alike link after five real `usps.com` links is found (before: a medium warning about the fee, now critical with the look-alike named); every link gets the official-site and brand-mismatch checks.
+
 ## [0.10.0] - 2026-12-17
 
 ### Added

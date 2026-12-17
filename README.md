@@ -156,7 +156,7 @@ Runtime (bundled into `dist/`):
 
 | Package | Version | Licence | Why |
 |---|---|---|---|
-| [safetycatch-engine](../safetycatch-engine/) | 0.1.35 (`link:../safetycatch-engine`) | Apache-2.0, rules CC-BY-4.0 | All detection. Brings `tldts` 7.6.4 (MIT) with the Public Suffix List (MPL-2.0). |
+| [safetycatch-engine](../safetycatch-engine/) | 0.1.36 (`link:../safetycatch-engine`, pinned in `engine.lock.json`) | Apache-2.0, rules CC-BY-4.0 | All detection. Brings `tldts` 7.6.4 (MIT) with the Public Suffix List (MPL-2.0). |
 | [libphonenumber-js](https://gitlab.com/catamphetamine/libphonenumber-js) | 1.13.18 (exact) | MIT; number data from Google's libphonenumber, Apache-2.0 | Country and kind of a phone number, with the full ("max") number data. No dependencies. 56.5 kB gzip, loaded only when a text holds a number. Last release 2026-12-03. |
 | [qr](https://github.com/paulmillr/qr) | 0.7.2 (exact) | MIT OR Apache-2.0 | QR decoder for browsers without a built-in one (iPhone, Firefox). Pure JavaScript, no dependencies, 17 kB gzip, last release 2026-09-28. Compared with four alternatives in [docs/QR_DECODER.md](docs/QR_DECODER.md). Only its decoder is shipped. |
 
