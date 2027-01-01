@@ -30,7 +30,7 @@
     "offline"
   ],
   "dependencies": {
-    "libphonenumber-js": "1.13.18",
+    "libphonenumber-js": "1.13.19",
     "qr": "0.7.2",
     "safetycatch-engine": "link:../safetycatch-engine"
   },
