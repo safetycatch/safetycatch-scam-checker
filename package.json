@@ -43,11 +43,11 @@
     "@tesseract.js-data/por": "1.0.0",
     "@tesseract.js-data/spa": "1.0.0",
     "@tesseract.js-data/urd": "1.0.0",
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "esbuild": "0.28.2",
     "tesseract.js": "7.0.0",
     "tesseract.js-core": "6.1.2",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "packageManager": "pnpm@11.29.0"
 }
